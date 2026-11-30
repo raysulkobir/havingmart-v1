@@ -19,6 +19,15 @@ class Product extends Model
         return $product_translations != null ? $product_translations->$field : $this->$field;
     }
 
+    /**
+     * Eager-load everything the product card (partials/product_box_1) touches,
+     * so a grid of N cards costs a handful of queries instead of ~4×N.
+     */
+    public function scopeWithCardData($query)
+    {
+        return $query->with(['brand.brand_translations', 'category', 'stocks']);
+    }
+
     public function product_translations()
     {
         return $this->hasMany(ProductTranslation::class);

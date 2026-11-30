@@ -122,7 +122,7 @@ if (!function_exists('get_cached_products')) {
         $products = \App\Models\Product::where('published', 1)
             ->where('category_by_featured', '1')
             ->where('auction_product', 0)
-            ->with(['product_translations', 'taxes', 'stocks', 'brand', 'category', 'user']);
+            ->with(['product_translations', 'taxes', 'stocks', 'brand.brand_translations', 'category', 'user']);
         $verified_sellers = verified_sellers_id();
         if (get_setting('vendor_system_activation') == 1) {
             $products = $products->where(function ($p) use ($verified_sellers) {
@@ -160,7 +160,9 @@ if (!function_exists('verified_sellers_id')) {
 if (!function_exists('get_system_default_currency')) {
     function get_system_default_currency()
     {
-        return Cache::remember('system_default_currency', 86400, function () {
+        // Called for every price shown; keep it in memory for the request (cache read was ~3 ms/call)
+        static $currency = null;
+        return $currency ??= Cache::remember('system_default_currency', 86400, function () {
             return Currency::findOrFail(get_setting('system_default_currency'));
         });
     }
@@ -758,6 +760,50 @@ if (!function_exists('renderStarRating')) {
     }
 }
 
+/**
+ * Translation table for one language, loaded from cache once per request and kept in memory.
+ * (Reading + unserializing the whole cache file on every translate() call cost ~25 ms each.)
+ * Pass $forget = true to drop the in-memory copy after a new key is saved.
+ */
+function translation_table($lang, $forget = false)
+{
+    static $tables = [];
+    if ($forget) {
+        unset($tables[$lang]);
+        return [];
+    }
+    if (!isset($tables[$lang])) {
+        $tables[$lang] = Cache::rememberForever("translations-{$lang}", function () use ($lang) {
+            return Translation::where('lang', $lang)->pluck('lang_value', 'lang_key')->toArray();
+        });
+    }
+    return $tables[$lang];
+}
+
+/**
+ * Category tree for the header bar + mobile drawer, built once per request.
+ * Returns ['level0' => Collection, 'children' => fn($id) => Collection].
+ * Children are grouped by parent_id once instead of scanning all categories per parent.
+ */
+function nav_category_tree()
+{
+    static $tree = null;
+    if ($tree === null) {
+        $all = Cache::remember('all_nav_categories', 3600, function () {
+            return \App\Models\Category::where('status', 1)
+                ->with(['category_translations'])
+                ->orderBy('order_level', 'desc')
+                ->get();
+        });
+        $byParent = $all->groupBy('parent_id');
+        $tree = [
+            'level0'   => $all->where('level', 0)->values(),
+            'children' => fn ($id) => $byParent->get($id, collect()),
+        ];
+    }
+    return $tree;
+}
+
 function translate($key, $lang = null, $addslashes = false)
 {
     if ($lang == null) {
@@ -766,9 +812,7 @@ function translate($key, $lang = null, $addslashes = false)
 
     $lang_key = preg_replace('/[^A-Za-z0-9\_]/', '', str_replace(' ', '_', strtolower($key)));
 
-    $translations_en = Cache::rememberForever('translations-en', function () {
-        return Translation::where('lang', 'en')->pluck('lang_value', 'lang_key')->toArray();
-    });
+    $translations_en = translation_table('en');
 
     if (!isset($translations_en[$lang_key])) {
         $translation_def = new Translation;
@@ -777,29 +821,28 @@ function translate($key, $lang = null, $addslashes = false)
         $translation_def->lang_value = str_replace(array("\r", "\n", "\r\n"), "", $key);
         $translation_def->save();
         Cache::forget('translations-en');
+        translation_table('en', true);
     }
 
+    $format = fn ($value) => $addslashes ? addslashes(trim($value)) : trim($value);
+
     // return user session lang
-    $translation_locale = Cache::rememberForever("translations-{$lang}", function () use ($lang) {
-        return Translation::where('lang', $lang)->pluck('lang_value', 'lang_key')->toArray();
-    });
+    $translation_locale = translation_table($lang);
     if (isset($translation_locale[$lang_key])) {
-        return $addslashes ? addslashes(trim($translation_locale[$lang_key])) : trim($translation_locale[$lang_key]);
+        return $format($translation_locale[$lang_key]);
     }
 
     // return default lang if session lang not found
-    $translations_default = Cache::rememberForever('translations-' . env('DEFAULT_LANGUAGE', 'en'), function () {
-        return Translation::where('lang', env('DEFAULT_LANGUAGE', 'en'))->pluck('lang_value', 'lang_key')->toArray();
-    });
+    $translations_default = translation_table(env('DEFAULT_LANGUAGE', 'en'));
     if (isset($translations_default[$lang_key])) {
-        return $addslashes ? addslashes(trim($translations_default[$lang_key])) : trim($translations_default[$lang_key]);
+        return $format($translations_default[$lang_key]);
     }
 
     // fallback to en lang
     if (!isset($translations_en[$lang_key])) {
         return trim($key);
     }
-    return $addslashes ? addslashes(trim($translations_en[$lang_key])) : trim($translations_en[$lang_key]);
+    return $format($translations_en[$lang_key]);
 }
 
 function remove_invalid_charcaters($str)
@@ -967,7 +1010,13 @@ if (!function_exists('uploaded_asset')) {
             return static_asset('assets/img/placeholder.jpg');
         }
 
-        return Cache::remember("uploaded_asset_{$id}", now()->addDay(), function () use ($id) {
+        // In-request memo on top of the cache (each cache read was ~10 ms on this setup)
+        static $memo = [];
+        if (isset($memo[$id])) {
+            return $memo[$id];
+        }
+
+        return $memo[$id] = Cache::remember("uploaded_asset_{$id}", now()->addDay(), function () use ($id) {
             $asset = \App\Models\Upload::find($id);
 
             if ($asset === null) {
@@ -1067,15 +1116,23 @@ if (!function_exists('isUnique')) {
 if (!function_exists('get_setting')) {
     function get_setting($key, $default = null, $lang = false)
     {
-        $settings = Cache::remember('business_settings', 86400, function () {
-            return BusinessSetting::all();
-        });
+        // Load all settings once per request and index them by type: each lookup used to
+        // re-read the cache file and scan the whole collection (~16 ms per call).
+        static $byType = null;
+        if ($byType === null) {
+            $settings = Cache::remember('business_settings', 86400, function () {
+                return BusinessSetting::all();
+            });
+            $byType = $settings->groupBy('type');
+        }
 
-        if ($lang == false) {
-            $setting = $settings->where('type', $key)->first();
+        $candidates = $byType->get($key);
+        if ($candidates === null) {
+            $setting = null;
+        } elseif ($lang == false) {
+            $setting = $candidates->first();
         } else {
-            $setting = $settings->where('type', $key)->where('lang', $lang)->first();
-            $setting = !$setting ? $settings->where('type', $key)->first() : $setting;
+            $setting = $candidates->where('lang', $lang)->first() ?? $candidates->first();
         }
         return $setting == null ? $default : $setting->value;
     }
@@ -1269,12 +1326,15 @@ if (!function_exists('calculateCommissionAffilationClubPoint')) {
 if (!function_exists('addon_is_activated')) {
     function addon_is_activated($identifier, $default = null)
     {
-        $addons = Cache::remember('addons', 86400, function () {
-            return Addon::all();
-        });
-
-        $activation = $addons->where('unique_identifier', $identifier)->where('activated', 1)->first();
-        return $activation == null ? false : true;
+        // Active addon identifiers, loaded once per request (each cache read was ~7 ms/call)
+        static $active = null;
+        if ($active === null) {
+            $addons = Cache::remember('addons', 86400, function () {
+                return Addon::all();
+            });
+            $active = $addons->where('activated', 1)->pluck('unique_identifier')->flip()->all();
+        }
+        return isset($active[$identifier]);
     }
 }
 

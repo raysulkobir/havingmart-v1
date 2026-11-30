@@ -264,7 +264,7 @@
                     @if ($product->digital == 1)
                         <button type="button" class="btn btn-primary  buy-now fw-600 add-to-cart" onclick="addToCart()">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2" style="vertical-align: middle;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                            <span class="d-inline-block">{{ translate('অর্ডার সম্পন্ন করি')}}</span>
+                            <span class="d-inline-block">{{ translate('Complete Order')}}</span>
                         </button>
                     @elseif($qty > 0)
                         @if ($product->external_link != null)
@@ -276,17 +276,17 @@
                             @if($type)
                                 <button type="button" class="btn btn-primary text-white  buy-now fw-600 add-to-cart" onclick="addToCart(true)">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2" style="vertical-align: middle;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                                    <span class="d-inline-block">{{ translate('অর্ডার সম্পন্ন করি')}}</span>
+                                    <span class="d-inline-block">{{ translate('Complete Order')}}</span>
                                 </button>
                             @else
                                 <button type="button" class="btn btn-primary text-white buy-now fw-600 add-to-cart" onclick="addToCart()">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2" style="vertical-align: middle;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                                    <span class="d-inline-block">{{ translate('অর্ডার সম্পন্ন করি')}}</span>
+                                    <span class="d-inline-block">{{ translate('Complete Order')}}</span>
                                 </button>
                             @endif
                         @endif
                     @endif
-                    <button type="button" class="btn btn-secondary out-of-stock fw-600 d-none" disabled>
+                    <button type="button" class="btn btn-secondary out-of-stock fw-600 {{ ($product->digital == 1 || $qty > 0) ? 'd-none' : '' }}" disabled>
                         <i class="la la-cart-arrow-down"></i>{{ translate('Out of Stock')}}
                     </button>
                 </div>

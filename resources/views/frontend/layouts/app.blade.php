@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="{{ static_asset('assets/css/bootstrap-rtl.min.css') }}">
     @endif
     <link rel="stylesheet" href="{{ static_asset('assets/css/style.css?v=1') }}">
-    <link rel="stylesheet" href="{{ static_asset('assets/css/custom-style.css?v=6') }}">
+    <link rel="stylesheet" href="{{ static_asset('assets/css/custom-style.css?v=15') }}">
     <script>
         var AIZ = AIZ || {};
         AIZ.local = {
@@ -261,6 +261,12 @@
     </div>
 
     @include('frontend.partials.mobile-category-drawer')
+
+    {{-- HavingMart slide-in cart drawer (content loaded from cart.drawer) --}}
+    <div class="hm-cd-overlay" id="hmCartDrawerOverlay" onclick="hmCloseCartDrawer()"></div>
+    <aside class="hm-cart-drawer" id="hmCartDrawer" aria-label="{{ translate('Cart') }}">
+        <div class="hm-cd-loading"><i class="las la-spinner la-spin"></i></div>
+    </aside>
 
     @yield('modal')
     <script src="{{ static_asset('assets/js/vendors.js') }}"></script>
@@ -535,21 +541,29 @@
                     url: '{{ route('cart.addToCart') }}',
                     data: $('#option-choice-form').serializeArray().concat([{name: 'buy_now', value: buyNow ? 1 : 0}]),
                     success: function(data){
-                       if (data.status == 1 && data.gtm) {
-                           pushAddToCartEvent(data.gtm);
+                       updateNavCart(data.nav_cart_view,data.cart_count);
+
+                       if (data.status == 1) {
+                           if (data.gtm) {
+                               pushAddToCartEvent(data.gtm);
+                           }
+                           if (buyNow) {
+                               window.location.replace("{{ route('checkout.express.show') }}");
+                               return;
+                           }
+                           // Added: close the popup and slide in the cart drawer
+                           $('#addToCart').modal('hide');
+                           hmOpenCartDrawer();
+                           return;
                        }
 
+                       // Not added (out of stock, min qty, …): show the reason in the popup
                        $('#addToCart-modal-body').html(null);
                        $('.c-preloader').hide();
                        $('#modal-size').removeClass('modal-lg');
                        $('#addToCart-modal-body').html(data.modal_view);
                        AIZ.extra.plusMinus();
                        AIZ.plugins.slickCarousel();
-                       updateNavCart(data.nav_cart_view,data.cart_count);
-
-                          if(buyNow){
-                            window.location.replace("{{ route('checkout.express.show') }}");
-                          }
                     }
                 });
             }
@@ -596,6 +610,102 @@
                 AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}");
             }
         }
+
+        /* ---------- HavingMart slide-in cart drawer ---------- */
+        function hmCartDrawerLoad(html){
+            $('#hmCartDrawer').html(html).removeClass('is-busy');
+        }
+
+        function hmRefreshCartDrawer(){
+            $('#hmCartDrawer').addClass('is-busy');
+            return $.get('{{ route('cart.drawer') }}', hmCartDrawerLoad)
+                .fail(function(){
+                    $('#hmCartDrawer').removeClass('is-busy');
+                    AIZ.plugins.notify('danger', "{{ translate('Something went wrong') }}");
+                });
+        }
+
+        function hmOpenCartDrawer(){
+            $('#hmCartDrawer, #hmCartDrawerOverlay').addClass('is-open');
+            $('body').addClass('hm-cd-lock');
+            return hmRefreshCartDrawer();
+        }
+
+        function hmCloseCartDrawer(){
+            $('#hmCartDrawer, #hmCartDrawerOverlay').removeClass('is-open');
+            $('body').removeClass('hm-cd-lock');
+        }
+
+        // After any cart change: refresh drawer + header cart counter
+        function hmAfterCartChange(data){
+            if (data && data.nav_cart_view !== undefined) {
+                updateNavCart(data.nav_cart_view, data.cart_count);
+            }
+            return hmRefreshCartDrawer();
+        }
+
+        function hmDrawerQty(cartId, qty){
+            $('#hm-cd-item-' + cartId).addClass('is-busy');
+            $.post('{{ route('cart.updateQuantity') }}', {_token: AIZ.data.csrf, id: cartId, quantity: qty}, function(data){
+                if (data.status != 1) {
+                    AIZ.plugins.notify('warning', data.message || "{{ translate('Something went wrong') }}");
+                }
+                hmAfterCartChange(data);
+            }).fail(function(){ hmRefreshCartDrawer(); });
+        }
+
+        function hmDrawerRemove(cartId){
+            $('#hm-cd-item-' + cartId).addClass('is-busy');
+            $.post('{{ route('cart.removeFromCart') }}', {_token: AIZ.data.csrf, id: cartId}, function(data){
+                if (data.gtm) { pushRemoveFromCartEvent(data.gtm); }
+                hmAfterCartChange(data);
+            }).fail(function(){ hmRefreshCartDrawer(); });
+        }
+
+        function hmDrawerClear(){
+            if (!confirm("{{ translate('Remove all items from your cart?') }}")) { return; }
+            $('#hmCartDrawer').addClass('is-busy');
+            $.post('{{ route('cart.clear') }}', {_token: AIZ.data.csrf}, function(data){
+                hmCartDrawerLoad(data.drawer_view);
+                updateNavCart(data.nav_cart_view, data.cart_count);
+            }).fail(function(){ hmRefreshCartDrawer(); });
+        }
+
+        // Add straight to cart (no popup) for products without options; otherwise open the options popup
+        function hmQuickAdd(productId, hasOptions, minQty, btn){
+            @if(Auth::check() && Auth::user()->user_type != 'customer')
+                AIZ.plugins.notify('warning', "{{ translate('Please Login as a customer to add products to the Cart.') }}");
+                return false;
+            @endif
+
+            if (hasOptions) {
+                hmCloseCartDrawer();
+                showAddToCartModal(productId);
+                return;
+            }
+
+            $(btn).addClass('is-busy').prop('disabled', true);
+            $.post('{{ route('cart.addToCart') }}', {_token: AIZ.data.csrf, id: productId, quantity: minQty || 1}, function(data){
+                $(btn).removeClass('is-busy').prop('disabled', false);
+                updateNavCart(data.nav_cart_view, data.cart_count);
+                if (data.status == 1) {
+                    if (data.gtm) { pushAddToCartEvent(data.gtm); }
+                    hmOpenCartDrawer();
+                } else {
+                    // Out of stock / min qty: show the server's message popup
+                    hmCloseCartDrawer();
+                    $('#modal-size').removeClass('modal-lg');
+                    $('#addToCart-modal-body').html(data.modal_view);
+                    $('.c-preloader').hide();
+                    $('#addToCart').modal();
+                }
+            }).fail(function(){
+                $(btn).removeClass('is-busy').prop('disabled', false);
+                AIZ.plugins.notify('danger', "{{ translate('Something went wrong') }}");
+            });
+        }
+
+        $(document).on('keydown', function(e){ if (e.key === 'Escape') { hmCloseCartDrawer(); } });
     </script>
 
     @yield('script')

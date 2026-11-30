@@ -1,6 +1,7 @@
 @if(get_setting('home_categories') != null) 
     @foreach ($home_categories as $key => $value)
-        @php $category = \App\Models\Category::find($value); @endphp
+        @php $category = $home_category_models[$value] ?? null; @endphp
+        @continue(!$category) {{-- skip categories that were deleted --}}
         <section class="mb-4">
             <div class="container">
                 <div class="px-2 py-4 px-md-4 py-md-3 bg-white shadow-sm rounded">

@@ -16,6 +16,11 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | Secret for the /ddd deploy helper (routes/web.php). Empty = helper disabled (404).
+    */
+    'deploy_key' => env('DEPLOY_KEY', ''),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

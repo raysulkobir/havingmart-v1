@@ -63,14 +63,51 @@ use App\Http\Controllers\SEOController;
 
 
 
-Route::get('ddd', function(){
-    Artisan::call('cache:clear');       // Application cache clear
-    Artisan::call('config:clear');      // Config cache clear
-    Artisan::call('route:clear');       // Route cache clear
-    Artisan::call('view:clear');        // Compiled view cache clear
-    Artisan::call('optimize:clear');    // Optimization cache clear (includes events, compiled files)
+/*
+ | Deploy helper for servers without SSH: /ddd?key=YOUR_DEPLOY_KEY
+ | Set DEPLOY_KEY in the server's .env. Without a matching key the URL returns 404.
+ | Optional: &cache=1 also rebuilds config/route/view caches for production speed.
+ */
+Route::get('ddd', function (\Illuminate\Http\Request $request) {
+    $key = (string) config('app.deploy_key');
+    abort_if($key === '' || !hash_equals($key, (string) $request->query('key')), 404);
 
-    return 'All cache cleared successfully!';
+    @set_time_limit(300);
+    $out = [];
+    $out[] = 'Laravel ' . app()->version() . ' | PHP ' . PHP_VERSION;
+    if (version_compare(PHP_VERSION, '8.3.0', '<')) {
+        $out[] = '!! PHP 8.3+ is required by this app. Switch the PHP version in your hosting panel.';
+    }
+    if (version_compare(app()->version(), '13.0.0', '<')) {
+        $out[] = '!! vendor/ is an old Laravel. Upload the Laravel 13 vendor/ (composer install --no-dev).';
+    }
+
+    $commands = [
+        ['cache:clear', []],                 // application cache
+        ['config:clear', []],                // config cache
+        ['route:clear', []],                 // route cache
+        ['view:clear', []],                  // compiled views
+        ['optimize:clear', []],              // all of the above + events, compiled files
+        ['clear-compiled', []],              // stale bootstrap/cache/services.php & packages.php
+        // Only listed migrations: the DB was imported from a SQL dump, so old migrations show as
+        // "pending" although their tables exist — a plain `migrate` would fail or touch them.
+        ['migrate', ['--force' => true, '--path' => 'database/migrations/2026_11_30_000001_add_storefront_performance_indexes.php']],
+        ['storage:link', []],                // public/storage symlink (harmless if it exists)
+    ];
+    if ($request->boolean('cache')) {
+        $commands[] = ['optimize', []];      // config + route + view caches
+    }
+
+    foreach ($commands as [$command, $params]) {
+        try {
+            $code = Artisan::call($command, $params);
+            $out[] = sprintf("\n$ php artisan %s  [%s]\n%s", $command, $code === 0 ? 'OK' : "exit $code", trim(Artisan::output()));
+        } catch (\Throwable $e) {
+            $out[] = sprintf("\n$ php artisan %s  [FAILED]\n%s", $command, $e->getMessage());
+        }
+    }
+
+    return response(implode("\n", $out) . "\n\nDone.", 200)->header('Content-Type', 'text/plain; charset=utf-8');
 });
 
 
@@ -213,6 +250,8 @@ Route::controller(CartController::class)->group(function () {
     Route::post('/cart/addtocart', 'addToCart')->name('cart.addToCart');
     Route::post('/cart/removeFromCart', 'removeFromCart')->name('cart.removeFromCart');
     Route::post('/cart/updateQuantity', 'updateQuantity')->name('cart.updateQuantity');
+    Route::get('/cart/drawer', 'drawer')->name('cart.drawer');
+    Route::post('/cart/clear', 'clearCart')->name('cart.clear');
 });
 
 //Paypal START
