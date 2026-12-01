@@ -274,6 +274,15 @@
             <div class="col-lg-7 col-md-9 col-sm-12">
                 <div class="minimal-checkout-container">
 
+                    @if ($errors->any())
+                        <div class="alert alert-danger mb-3">
+                            <ul class="mb-0 pl-3">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
 
                     <form class="form-default" data-toggle="validator" action="{{ route('checkout.express') }}" role="form" method="POST" id="express-checkout-form">
                         @csrf
@@ -305,21 +314,21 @@
                                 <div class="minimal-input-icon">
                                     <i class="las la-user"></i>
                                 </div>
-                                <input type="text" name="guest_name" class="minimal-input-field" placeholder="আপনার নাম" value="{{ Auth::check() ? Auth::user()->name : '' }}" required>
+                                <input type="text" name="guest_name" class="minimal-input-field" placeholder="আপনার নাম" value="{{ old('guest_name', Auth::check() ? Auth::user()->name : '') }}" required>
                             </div>
 
                             <div class="minimal-input-group">
                                 <div class="minimal-input-icon">
                                     <i class="las la-phone"></i>
                                 </div>
-                                <input type="text" name="guest_phone" class="minimal-input-field" placeholder="ফোন নাম্বার" value="{{ Auth::check() ? Auth::user()->phone : '' }}" required>
+                                <input type="text" name="guest_phone" class="minimal-input-field" placeholder="ফোন নাম্বার" value="{{ old('guest_phone', Auth::check() ? Auth::user()->phone : '') }}" required>
                             </div>
 
                             <div class="minimal-input-group">
                                 <div class="minimal-input-icon">
                                     <i class="las la-map-marker-alt"></i>
                                 </div>
-                                <textarea name="guest_address" class="minimal-input-field" rows="2" placeholder="বাড়ি/ফ্ল্যাট নম্বর, রোড, এলাকা, উপজেলা, জেলা" required></textarea>
+                                <textarea name="guest_address" class="minimal-input-field" rows="2" placeholder="বাড়ি/ফ্ল্যাট নম্বর, রোড, এলাকা, উপজেলা, জেলা" required>{{ old('guest_address') }}</textarea>
                             </div>
                         @endif
 

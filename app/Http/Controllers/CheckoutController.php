@@ -52,7 +52,11 @@ class CheckoutController extends Controller
         // Minumum order amount check end
         
         if ($request->payment_option != null) {
-            (new OrderController)->store($request);
+            $request->session()->forget('combined_order_id');
+            $orderResponse = (new OrderController)->store($request);
+            if ($orderResponse instanceof \Illuminate\Http\RedirectResponse) {
+                return $orderResponse;
+            }
 
             $request->session()->put('payment_type', 'cart_payment');
             
@@ -83,6 +87,8 @@ class CheckoutController extends Controller
                     return redirect()->route('order_confirmed');
                 }
             }
+
+            return back();
         } else {
             flash(translate('Select Payment Option.'))->warning();
             return back();
@@ -392,16 +398,46 @@ class CheckoutController extends Controller
 
     private function process_logged_in_checkout(Request $request)
     {
-        // Validate logged in user information
-        $request->validate([
-            'payment_option' => 'required|string',
-            'address_id' => 'required|exists:addresses,id',
-            'shipping_charge' => 'required|in:inside_dhaka,outside_dhaka',
-        ]);
+        $user = Auth::user();
+        $has_saved_addresses = $user->addresses()->exists();
+
+        // Validate logged in user information (fallback to address fields if user has no saved addresses)
+        if ($has_saved_addresses && $request->filled('address_id')) {
+            $request->validate([
+                'payment_option' => 'required|string',
+                'address_id' => 'required|exists:addresses,id',
+                'shipping_charge' => 'required|in:inside_dhaka,outside_dhaka',
+            ]);
+            $address_id = $request->address_id;
+        } else {
+            $request->validate([
+                'payment_option' => 'required|string',
+                'guest_name' => 'required|string|max:255',
+                'guest_phone' => 'required|string|max:20',
+                'guest_address' => 'required|string|max:500',
+                'shipping_charge' => 'required|in:inside_dhaka,outside_dhaka',
+            ]);
+
+            $state = State::where('status', 1)->first();
+            $address = new Address;
+            $address->user_id = $user->id;
+            $address->name = $request->guest_name;
+            $address->phone = $request->guest_phone;
+            $address->address = $request->guest_address;
+            $address->state_id = $state ? $state->id : 1;
+            $address->city_id = null;
+            $address->postal_code = null;
+            $address->country_id = 18;
+            $address->set_default = 1;
+            $address->save();
+
+            $address_id = $address->id;
+            $request->merge(['address_id' => $address_id]);
+        }
 
         // Check if cart is empty
         $cart_ids = $request->input('cart_ids', []);
-        $cart_query = Cart::where('user_id', Auth::user()->id);
+        $cart_query = Cart::where('user_id', $user->id);
         if (!empty($cart_ids)) {
             $cart_query->whereIn('id', $cart_ids);
         }
@@ -418,7 +454,7 @@ class CheckoutController extends Controller
 
         // Update cart items with selected address and default shipping type
         foreach ($carts as $cartItem) {
-            $cartItem->address_id = $request->address_id;
+            $cartItem->address_id = $address_id;
             $cartItem->shipping_type = 'home_delivery';
             $cartItem->shipping_cost = $shipping_charge;
             $cartItem->save();
@@ -433,7 +469,12 @@ class CheckoutController extends Controller
 
     public function order_confirmed()
     {
-        $combined_order = CombinedOrder::findOrFail(Session::get('combined_order_id'));
+        $combined_order_id = Session::get('combined_order_id');
+        if (!$combined_order_id) {
+            return redirect()->route('home');
+        }
+
+        $combined_order = CombinedOrder::findOrFail($combined_order_id);
 
         // Handle cart cleanup for both guest and logged-in users
         if ($combined_order->user_id == 0) {
@@ -493,99 +534,92 @@ class CheckoutController extends Controller
         $request->session()->put('payment_type', 'cart_payment');
         
         if ($guest_info) {
+            $original_temp_user_id = $request->session()->get('temp_user_id');
+            $temp_user = null;
+            $moved_cart_ids = [];
+
             // For guest checkout, create a temporary user and use normal order process
             try {
                 // Create a temporary user for guest checkout
                 $temp_user = new User;
                 $temp_user->name = $guest_info['name'];
                 $temp_user->phone = $guest_info['phone'];
-                
+
                 // Generate unique email with more specificity to avoid conflicts
                 $timestamp = time() . '_' . rand(1000, 9999);
                 $temp_user->email = 'guest_' . $timestamp . '@temp.com';
                 $temp_user->user_type = 'customer';
+                $temp_user->email_verified_at = now();
                 $temp_user->password = bcrypt('temp_password');
-                
-                // Add debugging
-                \Log::info('Creating temporary user:', [
-                    'name' => $temp_user->name,
-                    'email' => $temp_user->email,
-                    'phone' => $temp_user->phone,
-                    'timestamp' => $timestamp,
-                ]);
-                
                 $temp_user->save();
-                
-                // Verify user was created - check if save was successful
-                try {
-                    $saved_user = User::find($temp_user->id);
-                    if (!$saved_user) {
-                        throw new \Exception('Failed to create temporary user - user not found after save');
-                    }
-                } catch (\Exception $e) {
-                    throw new \Exception('Failed to verify temporary user creation: ' . $e->getMessage());
+
+                if (!$temp_user->id) {
+                    throw new \Exception('Failed to create temporary user');
                 }
-                
-                \Log::info('Temporary user created successfully:', ['user_id' => $temp_user->id]);
-                
-                // Log in the temporary user
-                Auth::login($temp_user);
-                
-                // Verify user is logged in
-                if (!Auth::check() || Auth::user()->id != $temp_user->id) {
-                    throw new \Exception('Failed to login temporary user');
-                }
-                
-                \Log::info('User logged in successfully:', ['user_id' => Auth::user()->id]);
-                
-                // Create a temporary address for the user
+
+                // Create a temporary address for the user before logging in or moving carts
                 $address = new Address;
                 $address->user_id = $temp_user->id;
                 $address->name = $guest_info['name'];
                 $address->phone = $guest_info['phone'];
                 $address->address = $guest_info['address'];
-                
+
                 // Get a valid state_id as it is NOT NULL in the database
                 $state = State::where('status', 1)->first();
                 $address->state_id = $state ? $state->id : 1;
-                
+
                 $address->city_id = null;
                 $address->postal_code = null;
                 $address->country_id = 18; // Default country (Bangladesh)
                 $address->set_default = 1;
                 $address->save();
-                
-                // Verify address was created
+
                 if (!$address->id) {
                     throw new \Exception('Failed to create temporary address');
                 }
-                
+
                 // Update cart items with the new user ID, address and default shipping type
+                $shipping_charge = $request->session()->get('shipping_charge', 0);
                 foreach ($carts as $cartItem) {
                     $cartItem->user_id = $temp_user->id;
                     $cartItem->address_id = $address->id;
                     $cartItem->shipping_type = 'home_delivery';
-                    $cartItem->shipping_cost = $request->session()->get('shipping_charge', 0);
+                    $cartItem->shipping_cost = $shipping_charge;
                     $cartItem->temp_user_id = null;
                     $cartItem->save();
+                    $moved_cart_ids[] = $cartItem->id;
                 }
 
                 $request->session()->put('express_checkout_cart_ids', $carts->pluck('id')->all());
-                
+
                 // Log in the temporary user AFTER moving cart items so OrderController can use it
                 Auth::login($temp_user);
-                
+
+                if (!Auth::check() || Auth::user()->id != $temp_user->id) {
+                    throw new \Exception('Failed to login temporary user');
+                }
+
                 // Set the address ID in request for normal checkout
                 $request->merge(['address_id' => $address->id]);
-                
+
                 // Use the normal checkout process
-                return $this->checkout($request);
-                
+                $response = $this->checkout($request);
+
+                // If order was not created (e.g. stock validation failed), restore guest cart and session
+                if (!$request->session()->get('combined_order_id')) {
+                    $this->restoreGuestCheckoutSession($request, $temp_user, $moved_cart_ids, $original_temp_user_id);
+                }
+
+                return $response;
+
             } catch (\Exception $e) {
+                \Log::error('Guest express checkout failed: ' . $e->getMessage(), ['exception' => $e]);
+                $this->restoreGuestCheckoutSession($request, $temp_user, $moved_cart_ids, $original_temp_user_id);
+
                 flash(translate('Order creation failed: ') . $e->getMessage())->error();
-                return back();
+                return back()->withInput();
             }
-            
+
         } else {
             // Use existing order creation logic for logged-in users
             (new OrderController)->store($request);
@@ -631,7 +665,7 @@ class CheckoutController extends Controller
             $carts = Cart::where('user_id', Auth::user()->id)->get();
         } else {
             $temp_user_id = $request->session()->get('temp_user_id');
-            $carts = ($temp_user_id != null) ? Cart::where('temp_user_id', $temp_user_id)->get() : [];
+            $carts = ($temp_user_id != null) ? Cart::where('temp_user_id', $temp_user_id)->get() : collect();
         }
         
         if($carts->isEmpty()) {
@@ -661,5 +695,28 @@ class CheckoutController extends Controller
 
         $categories = Category::all();
         return view('frontend.express_checkout', compact('categories', 'carts', 'districts', 'areas', 'carrier_list'));
+    }
+
+    /**
+     * Restore guest cart ownership and log out any temporary guest user when checkout fails.
+     */
+    private function restoreGuestCheckoutSession(Request $request, ?User $temp_user, array $moved_cart_ids, $original_temp_user_id): void
+    {
+        if (!empty($moved_cart_ids) && $original_temp_user_id) {
+            Cart::whereIn('id', $moved_cart_ids)->update([
+                'user_id' => null,
+                'temp_user_id' => $original_temp_user_id,
+            ]);
+        }
+
+        if ($temp_user && Auth::check() && Auth::id() === $temp_user->id) {
+            Auth::logout();
+        }
+
+        $request->session()->forget([
+            'guest_checkout',
+            'express_checkout_cart_ids',
+            'combined_order_id',
+        ]);
     }
 }

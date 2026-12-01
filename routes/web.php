@@ -92,6 +92,7 @@ Route::get('ddd', function (\Illuminate\Http\Request $request) {
         // Only listed migrations: the DB was imported from a SQL dump, so old migrations show as
         // "pending" although their tables exist — a plain `migrate` would fail or touch them.
         ['migrate', ['--force' => true, '--path' => 'database/migrations/2026_11_30_000001_add_storefront_performance_indexes.php']],
+        ['migrate', ['--force' => true, '--path' => 'database/migrations/2026_12_02_000001_fix_checkout_tables_auto_increment_and_notifications_id.php']],
         ['storage:link', []],                // public/storage symlink (harmless if it exists)
     ];
     if ($request->boolean('cache')) {
