@@ -1,13 +1,21 @@
 @php
     $product_url = route('product', $product->slug);
     if($product->auction_product == 1) { $product_url = route('auction-product', $product->slug); }
+    $hm_name      = $product->getTranslation('name');
     $hm_discount  = discount_in_percentage($product);
     $hm_brand     = $product->brand;
-    // Live rating from published reviews (one query: average + count)
-    // (disabled while the rating block below is commented out — saves one query per card)
-    // $hm_review_stats = $product->reviews()->selectRaw('COUNT(*) as cnt, AVG(rating) as avg_rating')->first();
-    // $hm_reviews   = (int) ($hm_review_stats->cnt ?? 0);
-    // $hm_rating    = round((float) ($hm_review_stats->avg_rating ?? 0), 1);
+
+    // Live rating from published reviews (all cards share one grouped query per request)
+    $hm_review    = product_review_stats($product->id);
+    $hm_reviews   = $hm_review['count'];
+    $hm_rating    = $hm_review['avg'];
+
+    $hm_wishlisted = in_customer_wishlist($product->id);
+
+    // Second gallery photo (if any) is shown on hover
+    $hm_alt_img = collect(explode(',', (string) $product->photos))
+        ->map(fn ($v) => trim($v))
+        ->first(fn ($v) => $v !== '' && $v != $product->thumbnail_img);
 
     // Real stock lives in product_stocks (orders decrement it; products.current_stock is not kept in sync)
     $hm_stock_qty = (int) $product->stocks->sum('qty');
@@ -18,98 +26,132 @@
     // Products with variants (size/colour…) need the options popup; others are added straight to the cart drawer
     $hm_has_options = count(json_decode($product->choice_options ?? '[]', true) ?: []) > 0
                    || count(json_decode($product->colors ?? '[]', true) ?: []) > 0;
-@endphp
-<div class="aiz-card-box hm-card border border-light hov-shadow-md mt-1 mb-2 has-transition bg-white {{ $hm_in_stock ? '' : 'is-sold-out' }}">
-    <div class="position-relative">
-        {{-- New Arrival / Best Seller / discount badges --}}
-        <div class="hm-card-badges">
-            @if($hm_discount > 0)
-                <span class="hm-badge hm-badge-off">-{{ $hm_discount }}%</span>
-            @endif
-            @if($product->best_selling == 1)
-                <span class="hm-badge hm-badge-best">{{ translate('Best Seller') }}</span>
-            @elseif($product->new_product == 1)
-                <span class="hm-badge hm-badge-new">{{ translate('New') }}</span>
-            @endif
-        </div>
+    $hm_add_label   = $hm_has_options ? translate('Choose Options') : translate('Add to Cart');
 
-        <a href="{{ $product_url }}" class="d-block">
+    $hm_price_now = home_discounted_base_price($product);
+    $hm_price_was = home_base_price($product);
+@endphp
+<div class="aiz-card-box hm-card has-transition {{ $hm_in_stock ? '' : 'is-sold-out' }}">
+    {{-- Image: the centrepiece (~75% of the card) — badges, wishlist, quick view and add-to-cart float on it --}}
+    <div class="hm-card-media-wrap position-relative">
+        <a href="{{ $product_url }}" class="hm-card-media {{ $hm_alt_img && $hm_in_stock ? 'has-alt' : '' }}" aria-label="{{ $hm_name }}">
             <img
-                class="img-fit lazyload mx-auto h-180px h-md-230px h-lg-260px"
+                class="hm-card-img hm-card-img-main lazyload"
                 src="{{ static_asset('assets/img/placeholder.jpg') }}"
                 data-src="{{ uploaded_asset($product->thumbnail_img) }}"
-                alt="{{ $product->getTranslation('name') }}"
+                alt="{{ $hm_name }}"
+                loading="lazy" decoding="async"
                 onerror="this.onerror=null;this.src='{{ static_asset('assets/img/placeholder.jpg') }}';"
             >
+            @if($hm_alt_img && $hm_in_stock)
+                <img
+                    class="hm-card-img hm-card-img-alt lazyload"
+                    src="{{ static_asset('assets/img/placeholder.jpg') }}"
+                    data-src="{{ uploaded_asset($hm_alt_img) }}"
+                    alt="" aria-hidden="true" loading="lazy" decoding="async"
+                    onerror="this.closest('.hm-card-media').classList.remove('has-alt');this.remove();"
+                >
+            @endif
             @unless($hm_in_stock)
                 <span class="hm-soldout-ribbon">{{ translate('Out of Stock') }}</span>
             @endunless
         </a>
 
-        @if ($product->wholesale_product)
-            <span class="absolute-bottom-left fs-11 text-white fw-600 px-2 lh-1-8" style="background-color: #455a64">
-                {{ translate('Wholesale') }}
+        <div class="hm-card-badges">
+            @if($hm_discount > 0)
+                <span class="hm-badge hm-badge-off">-{{ $hm_discount }}%</span>
+            @endif
+            @if($product->best_selling == 1)
+                <span class="hm-badge hm-badge-best"><i class="las la-crown"></i>{{ translate('Best Seller') }}</span>
+            @elseif($product->new_product == 1)
+                <span class="hm-badge hm-badge-new">{{ translate('New') }}</span>
+            @endif
+            @if ($product->wholesale_product)
+                <span class="hm-badge hm-badge-wholesale">{{ translate('Wholesale') }}</span>
+            @endif
+        </div>
+
+        {{-- Wishlist + Quick View hidden for now
+        <div class="hm-card-tools">
+            <button type="button"
+                    class="hm-wish-btn {{ $hm_wishlisted ? 'is-active' : '' }}"
+                    onclick="addToWishList({{ $product->id }}, this)"
+                    aria-pressed="{{ $hm_wishlisted ? 'true' : 'false' }}"
+                    aria-label="{{ translate('Add to wishlist') }}" title="{{ translate('Add to wishlist') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            </button>
+            <button type="button" class="hm-quick-view" onclick="showAddToCartModal({{ $product->id }})"
+                    aria-label="{{ translate('Quick View') }}" title="{{ translate('Quick View') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
+        --}}
+
+        {{-- Stock availability: only shown when it matters (low); out-of-stock gets the ribbon + disabled button --}}
+        @if($hm_low_stock)
+            <span class="hm-stock-chip is-low">
+                <span class="hm-stock-dot"></span>
+                @if($product->stock_visibility_state == 'quantity')
+                    {{ translate('Only') }} {{ $hm_stock_qty }} {{ translate('left') }}
+                @else
+                    {{ translate('Low Stock') }}
+                @endif
             </span>
         @endif
 
     </div>
 
-    <div class="pt-2 text-center">
-        <div class="p-md-2">
+    {{-- Minimal information --}}
+    <div class="hm-card-body">
+        <div class="hm-card-meta">
             @if($hm_brand)
-                <a href="{{ route('products.brand', $hm_brand->slug) }}" class="hm-card-brand d-block text-reset">{{ $hm_brand->getTranslation('name') }}</a>
+                <a href="{{ route('products.brand', $hm_brand->slug) }}" class="hm-card-brand">{{ $hm_brand->getTranslation('name') }}</a>
+            @else
+                <span class="hm-card-brand"></span>
             @endif
-
-            <h3 class="fw-600 fs-13 text-truncate-2 lh-1-4 mb-0 h-35px">
-                <a href="{{ $product_url }}" class="d-block text-reset">{{ $product->getTranslation('name') }}</a>
-            </h3>
-
-            {{-- Rating hidden for now
-            <div class="rating rating-sm mt-1" title="{{ $hm_reviews ? $hm_rating . ' / 5' : translate('No reviews yet') }}">
-                {{ renderStarRating($hm_rating) }}
+            <span class="hm-card-rating {{ $hm_reviews ? 'has-reviews' : '' }}"
+                  title="{{ $hm_reviews ? $hm_rating . ' / 5 · ' . $hm_reviews . ' ' . translate('reviews') : translate('No reviews yet') }}">
+                <i class="las la-star" aria-hidden="true"></i>
+                @if($hm_reviews)
+                    <span class="hm-rating-value">{{ number_format($hm_rating, 1) }}</span>
+                @endif
                 <span class="hm-review-count">({{ $hm_reviews }})</span>
-            </div>
-            --}}
+            </span>
+        </div>
 
-            <div class="hm-price fs-15 mt-1">
-                <span class="fw-700 text-primary">{{ home_discounted_base_price($product) }}</span>
-                @if(home_base_price($product) != home_discounted_base_price($product))
-                    <del class="fw-600">{{ home_base_price($product) }}</del>
+        <h3 class="hm-card-title">
+            <a href="{{ $product_url }}">{{ $hm_name }}</a>
+        </h3>
+
+        {{-- Price + Add to Cart on one row --}}
+        <div class="hm-card-buy">
+            <div class="hm-price">
+                <span class="hm-price-now">{{ $hm_price_now }}</span>
+                @if($hm_price_was != $hm_price_now)
+                    <span class="hm-price-sub">
+                        <del class="hm-price-was">{{ $hm_price_was }}</del>
+                        @if($hm_discount > 0)
+                            <span class="hm-price-off">{{ $hm_discount }}% {{ translate('off') }}</span>
+                        @endif
+                    </span>
                 @endif
             </div>
 
-            {{-- Stock pill hidden for now (out-of-stock is still shown by the image ribbon + disabled button)
-            @if(!$hm_in_stock)
-                <div class="hm-stock is-out"><span class="hm-stock-dot"></span>{{ translate('Out of Stock') }}</div>
-            @elseif($hm_low_stock && $product->stock_visibility_state == 'quantity')
-                <div class="hm-stock is-low"><span class="hm-stock-dot"></span>{{ translate('Only') }} {{ $hm_stock_qty }} {{ translate('left') }}</div>
-            @elseif($hm_low_stock)
-                <div class="hm-stock is-low"><span class="hm-stock-dot"></span>{{ translate('Low Stock') }}</div>
+            @if($hm_in_stock)
+                <button type="button" class="hm-add-btn"
+                        onclick="hmQuickAdd({{ $product->id }}, {{ $hm_has_options ? 'true' : 'false' }}, {{ max(1, (int) $product->min_qty) }}, this)"
+                        aria-label="{{ $hm_add_label }}" title="{{ $hm_add_label }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                    <span>{{ $hm_has_options ? translate('Options') : translate('Add') }}</span>
+                </button>
             @else
-                <div class="hm-stock is-in"><span class="hm-stock-dot"></span>{{ translate('In Stock') }}</div>
+                <span class="hm-btn-soldout" aria-disabled="true">{{ translate('Sold Out') }}</span>
             @endif
-            --}}
         </div>
 
-        @if($hm_in_stock)
-            <div class="product-actions mt-1">
-                <a href="javascript:void(0)" onclick="hmQuickAdd({{ $product->id }}, {{ $hm_has_options ? 'true' : 'false' }}, {{ max(1, (int) $product->min_qty) }}, this)" data-placement="left">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2" style="vertical-align: middle;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                    {{ translate("Add to Cart") }}
-                </a>
-            </div>
-        @else
-            <div class="product-actions mt-1">
-                <span class="hm-btn-soldout" aria-disabled="true">
-                    <i class="las la-ban mr-2"></i>{{ translate('Out of Stock') }}
-                </span>
-            </div>
-        @endif
-
         @if (addon_is_activated('club_point'))
-            <div class="rounded px-2 mt-2 bg-soft-primary border-soft-primary border">
-                {{ translate('Club Point') }}:
-                <span class="fw-700 float-right">{{ $product->earn_point }}</span>
+            <div class="hm-card-points">
+                {{ translate('Club Point') }}: <span class="fw-700">{{ $product->earn_point }}</span>
             </div>
         @endif
     </div>

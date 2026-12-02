@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="{{ static_asset('assets/css/bootstrap-rtl.min.css') }}">
     @endif
     <link rel="stylesheet" href="{{ static_asset('assets/css/style.css?v=1') }}">
-    <link rel="stylesheet" href="{{ static_asset('assets/css/custom-style.css?v=15') }}">
+    <link rel="stylesheet" href="{{ static_asset('assets/css/custom-style.css?v=27') }}">
     <script>
         var AIZ = AIZ || {};
         AIZ.local = {
@@ -410,16 +410,24 @@
             });
         }
 
-        function addToWishList(id){
+        function addToWishList(id, btn){
             @if (Auth::check() && Auth::user()->user_type == 'customer')
+                if (btn) {
+                    $(btn).addClass('is-active hm-burst').attr('aria-pressed', 'true');
+                    setTimeout(function(){ $(btn).removeClass('hm-burst'); }, 650);
+                }
                 $.post('{{ route('wishlists.store') }}', {_token: AIZ.data.csrf, id:id}, function(data){
                     if(data != 0){
                         $('#wishlist').html(data);
                         AIZ.plugins.notify('success', "{{ translate('Item has been added to wishlist') }}");
                     }
                     else{
+                        if (btn) { $(btn).removeClass('is-active').attr('aria-pressed', 'false'); }
                         AIZ.plugins.notify('warning', "{{ translate('Please login first') }}");
                     }
+                }).fail(function(){
+                    if (btn) { $(btn).removeClass('is-active').attr('aria-pressed', 'false'); }
+                    AIZ.plugins.notify('danger', "{{ translate('Something went wrong') }}");
                 });
             @elseif(Auth::check() && Auth::user()->user_type != 'customer')
                 AIZ.plugins.notify('warning', "{{ translate('Please Login as a customer to add products to the WishList.') }}");
@@ -671,6 +679,44 @@
             }).fail(function(){ hmRefreshCartDrawer(); });
         }
 
+        // ---- Add-to-cart feedback: "Added" button state, image flies to the cart icon, badge bump ----
+        var hmReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        function hmButtonAdded(btn){
+            var $b = $(btn);
+            if (!$b.hasClass('hm-add-btn')) { return; }
+            if (!$b.data('hmLabel')) { $b.data('hmLabel', $b.html()); }
+            clearTimeout($b.data('hmTimer'));
+            $b.addClass('is-added').html('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>{{ translate('Added') }}</span>');
+            $b.data('hmTimer', setTimeout(function(){ $b.removeClass('is-added').html($b.data('hmLabel')); }, 1800));
+        }
+
+        function hmBumpCartBadge(){
+            var $c = $('.cart-count').removeClass('hm-bump');
+            void document.body.offsetWidth; // restart the animation
+            $c.addClass('hm-bump');
+        }
+
+        function hmFlyToCart(btn, done){
+            var $img = $(btn).closest('.hm-card').find('.hm-card-img-main').first();
+            var $target = $('.cart-count').filter(':visible').first();
+            if (hmReduceMotion || !$img.length || !$target.length || $('#hmCartDrawer').hasClass('is-open')) {
+                hmBumpCartBadge(); done(); return;
+            }
+            var from = $img[0].getBoundingClientRect(), to = $target[0].getBoundingClientRect();
+            var size = Math.min(from.width, from.height, 120);
+            var startX = from.left + (from.width - size) / 2, startY = from.top + (from.height - size) / 2;
+            var dx = (to.left + to.width / 2) - (startX + size / 2), dy = (to.top + to.height / 2) - (startY + size / 2);
+            var $fly = $('<img class="hm-fly-img" alt="" aria-hidden="true">')
+                .attr('src', $img[0].currentSrc || $img.attr('src'))
+                .css({ left: startX, top: startY, width: size, height: size });
+            $('body').append($fly);
+            requestAnimationFrame(function(){ requestAnimationFrame(function(){
+                $fly.css({ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.15)', opacity: .35 });
+            }); });
+            setTimeout(function(){ $fly.remove(); hmBumpCartBadge(); done(); }, 700);
+        }
+
         // Add straight to cart (no popup) for products without options; otherwise open the options popup
         function hmQuickAdd(productId, hasOptions, minQty, btn){
             @if(Auth::check() && Auth::user()->user_type != 'customer')
@@ -690,7 +736,8 @@
                 updateNavCart(data.nav_cart_view, data.cart_count);
                 if (data.status == 1) {
                     if (data.gtm) { pushAddToCartEvent(data.gtm); }
-                    hmOpenCartDrawer();
+                    hmButtonAdded(btn);
+                    hmFlyToCart(btn, hmOpenCartDrawer);
                 } else {
                     // Out of stock / min qty: show the server's message popup
                     hmCloseCartDrawer();

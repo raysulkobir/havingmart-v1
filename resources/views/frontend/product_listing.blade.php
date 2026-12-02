@@ -259,7 +259,7 @@
                         </div>
                         <input type="hidden" name="min_price" value="">
                         <input type="hidden" name="max_price" value="">
-                        <div class="row gutters-5 row-cols-xxl-4 row-cols-xl-3 row-cols-lg-4 row-cols-md-3 row-cols-2" id="hm-product-grid">
+                        <div class="row gutters-5 row-cols-xl-4 row-cols-lg-4 row-cols-md-3 row-cols-2" id="hm-product-grid">
                             @foreach ($products as $key => $product)
                                 <div class="col">
                                     @include('frontend.partials.product_box_1',['product' => $product])
