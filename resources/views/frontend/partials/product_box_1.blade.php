@@ -71,8 +71,8 @@
             @endif
         </div>
 
-        {{-- Wishlist + Quick View hidden for now
         <div class="hm-card-tools">
+            {{-- Wishlist hidden for now
             <button type="button"
                     class="hm-wish-btn {{ $hm_wishlisted ? 'is-active' : '' }}"
                     onclick="addToWishList({{ $product->id }}, this)"
@@ -80,12 +80,13 @@
                     aria-label="{{ translate('Add to wishlist') }}" title="{{ translate('Add to wishlist') }}">
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
             </button>
+            --}}
+            {{-- Quick View: opens the existing product popup (showAddToCartModal) --}}
             <button type="button" class="hm-quick-view" onclick="showAddToCartModal({{ $product->id }})"
                     aria-label="{{ translate('Quick View') }}" title="{{ translate('Quick View') }}">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
         </div>
-        --}}
 
         {{-- Stock availability: only shown when it matters (low); out-of-stock gets the ribbon + disabled button --}}
         @if($hm_low_stock)
@@ -109,6 +110,7 @@
             @else
                 <span class="hm-card-brand"></span>
             @endif
+            {{-- Star rating hidden for now
             <span class="hm-card-rating {{ $hm_reviews ? 'has-reviews' : '' }}"
                   title="{{ $hm_reviews ? $hm_rating . ' / 5 · ' . $hm_reviews . ' ' . translate('reviews') : translate('No reviews yet') }}">
                 <i class="las la-star" aria-hidden="true"></i>
@@ -117,6 +119,7 @@
                 @endif
                 <span class="hm-review-count">({{ $hm_reviews }})</span>
             </span>
+            --}}
         </div>
 
         <h3 class="hm-card-title">
