@@ -147,7 +147,7 @@
 </section>
 
 <!-- FOOTER -->
-<footer id="footer_bottom" class="pt-2 pb-7 pb-xl-2 bg-soft-dark text-black">
+<footer id="footer_bottom" class="pt-2 bg-soft-dark text-black">{{-- bottom padding set in custom-style.css (#footer_bottom) --}}
     <div class="container">
         <div class="row align-items-center">
             <div class="col-lg-4">
@@ -230,7 +230,7 @@
             }
         @endphp
         <div class="col-auto">
-            <a href="{{ route('checkout.express.show') }}" class="text-reset d-block text-center pt-2">
+            <a href="{{ route('checkout.express.show') }}" onclick="if (window.hmOpenCartDrawer) { event.preventDefault(); hmOpenCartDrawer(); }" class="text-reset d-block text-center pt-2">
                 <span class="align-items-center bg-primary border border-white border-width-4 d-flex justify-content-center position-relative rounded-circle size-40px" style="margin-top: -33px;box-shadow: 0px -5px 10px rgb(0 0 0 / 15%);border-color: #fff !important;">
                     <i style="font-size: 20px;" class="las la-shopping-bag text-white"></i>
                 </span>

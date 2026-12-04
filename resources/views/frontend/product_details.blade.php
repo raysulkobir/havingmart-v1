@@ -370,8 +370,13 @@
 
                             </form>
 
+                            @php
+                                $hm_detail_in_stock = $detailedProduct->digital == 1 || $detailedProduct->stocks->sum('qty') > 0;
+                            @endphp
                             <div class="mt-3">
-                                @if ($detailedProduct->external_link != null)
+                                @if (!$hm_detail_in_stock)
+                                    {{-- Out of stock: no add-to-cart / buy-now buttons at all --}}
+                                @elseif ($detailedProduct->external_link != null)
                                     <a type="button" class="btn btn-primary buy-now fw-600 "
                                         href="{{ $detailedProduct->external_link }}">
                                         <i class="la la-share"></i> {{ translate($detailedProduct->external_link_btn) }}
@@ -386,7 +391,7 @@
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1 mr-md-2" style="vertical-align: middle;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> {{ translate("Buy Now") }}
                                     </button>
                                 @endif
-                                <button type="button" class="btn btn-secondary out-of-stock fw-600 d-none" disabled>
+                                <button type="button" class="btn btn-secondary out-of-stock fw-600 {{ $hm_detail_in_stock ? 'd-none' : '' }}" disabled>
                                     <i class="la la-cart-arrow-down"></i> {{ translate('Out of Stock') }}
                                 </button>
                             </div>

@@ -272,19 +272,16 @@
         <div class="container">
             <div class="hm-catbar-inner">
                 @php
-                    $allCategories = Cache::remember('all_nav_categories', 3600, function () {
-                        return \App\Models\Category::where('status', 1)
-                            ->with(['category_translations'])
-                            ->orderBy('order_level', 'desc')
-                            ->get();
-                    });
-                    $level0 = $allCategories->where('level', 0)->take(12);
+                    $navTree  = nav_category_tree();
+                    $level0   = $navTree['level0']->take(12);
+                    $childrenOf = $navTree['children'];
+                    $hmMaxSubs  = 24; // longer lists get a "View all" link instead of hundreds of hidden links
                 @endphp
                 <a href="{{ route('categories.all') }}" class="hm-catbar-all">
                     <i class="las la-th-large mr-1"></i> {{ translate('All Categories') }}
                 </a>
                 @foreach ($level0 as $cat)
-                    @php $children = $allCategories->where('parent_id', $cat->id); @endphp
+                    @php $children = $childrenOf($cat->id); @endphp
                     <div class="hm-catbar-item">
                         <a href="{{ route('products.category', $cat->slug) }}" class="hm-catbar-link">
                             {{ $cat->getTranslation('name') }}
@@ -295,8 +292,8 @@
                         @if($children->count() > 0)
                             <div class="hm-catbar-dropdown">
                                 <div class="hm-catbar-dropdown-inner">
-                                    @foreach ($children as $sub)
-                                        @php $subChildren = $allCategories->where('parent_id', $sub->id); @endphp
+                                    @foreach ($children->take($hmMaxSubs) as $sub)
+                                        @php $subChildren = $childrenOf($sub->id); @endphp
                                         <div class="hm-catbar-col">
                                             <a href="{{ route('products.category', $sub->slug) }}" class="hm-catbar-sub-title">
                                                 {{ $sub->getTranslation('name') }}
@@ -315,6 +312,11 @@
                                         </div>
                                     @endforeach
                                 </div>
+                                @if($children->count() > $hmMaxSubs)
+                                    <a href="{{ route('products.category', $cat->slug) }}" class="hm-catbar-viewall">
+                                        {{ translate('View all') }} ({{ $children->count() }}) <i class="las la-arrow-right"></i>
+                                    </a>
+                                @endif
                             </div>
                         @endif
                     </div>

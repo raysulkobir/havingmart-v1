@@ -24,8 +24,9 @@ class NotificationUtility
             if ($order->user != null) {
                 Mail::to($order->user->email)->queue(new InvoiceEmailManager($array));
             }
-            if ($order->orderDetails->first()->product->user != null) {
-                Mail::to($order->orderDetails->first()->product->user->email)->queue(new InvoiceEmailManager($array));
+            $seller_user = optional(optional($order->orderDetails->first())->product)->user;
+            if ($seller_user != null) {
+                Mail::to($seller_user->email)->queue(new InvoiceEmailManager($array));
             }
         } catch (\Exception $e) {
 
@@ -41,7 +42,11 @@ class NotificationUtility
         }
 
         //sends Notifications to user
-        self::sendNotification($order, 'placed');
+        try {
+            self::sendNotification($order, 'placed');
+        } catch (\Throwable $e) {
+            \Log::error('Order notification failed: ' . $e->getMessage());
+        }
         if ($order->user != null && $request !=null && get_setting('google_firebase') == 1 && $order->user->device_token != null) {
             $request->device_token = $order->user->device_token;
             $request->title = "Order placed !";

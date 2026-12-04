@@ -152,11 +152,20 @@ class OrderController extends Controller
         foreach ($carts as $cartItem){
             $product_ids = array();
             $product = Product::find($cartItem['product_id']);
+            if (!$product) {
+                continue;
+            }
             if(isset($seller_products[$product->user_id])){
                 $product_ids = $seller_products[$product->user_id];
             }
             array_push($product_ids, $cartItem);
             $seller_products[$product->user_id] = $product_ids;
+        }
+
+        if (empty($seller_products)) {
+            $combined_order->delete();
+            flash(translate('Your cart is empty'))->warning();
+            return redirect()->route('home');
         }
 
         foreach ($seller_products as $seller_product) {
@@ -199,10 +208,13 @@ class OrderController extends Controller
                 $product_variation = $cartItem['variation'];
 
                 $product_stock = $product->stocks->where('variant', $product_variation)->first();
-                if ($product->digital != 1 && $cartItem['quantity'] > $product_stock->qty) {
+                if ($product->digital != 1 && (!$product_stock || $cartItem['quantity'] > $product_stock->qty)) {
                     flash(translate('The requested quantity is not available for ') . $product->getTranslation('name'))->warning();
                     $order->delete();
-                    return redirect()->route('checkout.express.show')->send();
+                    if ($combined_order->orders()->count() === 0) {
+                        $combined_order->delete();
+                    }
+                    return redirect()->route('checkout.express.show');
                 } elseif ($product->digital != 1) {
                     $product_stock->qty -= $cartItem['quantity'];
                     $product_stock->save();

@@ -24,12 +24,14 @@
 
 @section('content')
     @php
-        $total = 0;
-        $rating = 0;
-        foreach ($shop->user->products as $key => $seller_product) {
-            $total += $seller_product->reviews->count();
-            $rating += $seller_product->reviews->sum('rating');
-        }
+        // Shop rating = all published reviews on this seller's products, in ONE query
+        // (was: load every product, then one reviews query per product — 10k+ queries for big shops)
+        $hm_shop_reviews = \App\Models\Review::where('status', 1)
+            ->whereIn('product_id', \App\Models\Product::where('user_id', $shop->user_id)->select('id'))
+            ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(rating), 0) as total')
+            ->first();
+        $total  = (int) $hm_shop_reviews->cnt;
+        $rating = (int) $hm_shop_reviews->total;
     @endphp
     <section class="py-5 mb-4 bg-white">
         <div class="container">

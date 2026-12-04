@@ -355,7 +355,7 @@ class HomeController extends Controller
     public function load_featured_section()
     {
         $featured_products = Cache::remember('featured_products', 3600, function () {
-            return filter_products(\App\Models\Product::where(['published' => 1, 'featured' => 1]))->limit(12)->get();
+            return filter_products(\App\Models\Product::where(['published' => 1, 'featured' => 1]))->withCardData()->limit(12)->get();
         });
         return view('frontend.partials.featured_products_section', compact('featured_products'));
     }
@@ -363,7 +363,7 @@ class HomeController extends Controller
     public function load_best_selling_section()
     {
         $best_selling_products = Cache::remember('best_selling_products', 86400, function () {
-            return filter_products(\App\Models\Product::where(['published' => 1, 'best_selling' => 1])->orderBy('num_of_sale', 'desc'))->limit(20)->get();
+            return filter_products(\App\Models\Product::where(['published' => 1, 'best_selling' => 1])->orderBy('num_of_sale', 'desc'))->withCardData()->limit(20)->get();
         });
 
         return view('frontend.partials.best_selling_section', compact('best_selling_products'));
@@ -426,7 +426,10 @@ class HomeController extends Controller
                 return $value ? json_decode($value) : [];
             }
         );
-        return view('frontend.partials.home_categories_section', compact('home_categories'));
+        // One query for all home categories (was one Category::find + translations query per category in the view)
+        $home_category_models = \App\Models\Category::with('category_translations')
+            ->whereIn('id', (array) $home_categories)->get()->keyBy('id');
+        return view('frontend.partials.home_categories_section', compact('home_categories', 'home_category_models'));
     }
 
     public function load_best_sellers_section()
