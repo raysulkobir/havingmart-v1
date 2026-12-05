@@ -1369,3 +1369,43 @@ if (!function_exists('get_url_params')) {
         return $query_params[$key] ?? '';
     }
 }
+
+/**
+ * Published review stats for product cards: ['count' => int, 'avg' => float].
+ * All products are loaded in ONE grouped query per request (instead of one query per card).
+ */
+if (!function_exists('product_review_stats')) {
+    function product_review_stats($productId)
+    {
+        static $stats = null;
+        if ($stats === null) {
+            $stats = \App\Models\Review::query()
+                ->where('status', 1)
+                ->groupBy('product_id')
+                ->selectRaw('product_id, COUNT(*) as cnt, AVG(rating) as avg_rating')
+                ->get()
+                ->keyBy('product_id');
+        }
+        $row = $stats->get($productId);
+        return [
+            'count' => (int) ($row->cnt ?? 0),
+            'avg'   => round((float) ($row->avg_rating ?? 0), 1),
+        ];
+    }
+}
+
+/**
+ * Is this product in the logged-in customer's wishlist? One query per request.
+ */
+if (!function_exists('in_customer_wishlist')) {
+    function in_customer_wishlist($productId)
+    {
+        static $ids = null;
+        if ($ids === null) {
+            $ids = (auth()->check() && auth()->user()->user_type == 'customer')
+                ? \App\Models\Wishlist::where('user_id', auth()->id())->pluck('product_id')->flip()
+                : collect();
+        }
+        return $ids->has($productId);
+    }
+}
