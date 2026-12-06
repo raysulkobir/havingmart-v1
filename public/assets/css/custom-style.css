@@ -2309,3 +2309,164 @@ body.hm-cd-lock{ overflow:hidden; }
   .hm-qv-btn, .hm-qv-pill span, #addToCart .modal-content > .close{ transition:none !important; }
   .hm-qv-btn-primary:hover, #addToCart .modal-content > .close:hover{ transform:none; }
 }
+
+/* ============================================================
+   MENU REDESIGN — cohesive modern refresh of all header menus
+   (top utility bar, desktop category bar, "All Categories"
+   dropdown, mobile drawer). Appended last so it overrides the
+   older rules above by source order. Visual only — no markup
+   or JS behavior changes.
+   ============================================================ */
+
+/* ---- 1. TOP UTILITY BAR -------------------------------------------------- */
+.top-navbar{
+  background:linear-gradient(90deg,#fdf4fa 0%,#fbeef6 100%) !important;
+  border-bottom:1px solid #f3e1ee !important;
+}
+.top-navbar a,
+.top-navbar .dropdown-toggle{ transition:color .2s ease, opacity .2s ease; }
+.top-navbar a:hover,
+.top-navbar .dropdown-toggle:hover{ color:var(--primary) !important; opacity:1 !important; }
+.top-navbar .la-phone{ color:var(--primary); }
+.top-navbar .dropdown-menu{ border:1px solid #f3e1ee; border-radius:10px; box-shadow:0 10px 30px rgba(31,26,40,.12); padding:6px; }
+.top-navbar .dropdown-item{ border-radius:7px; padding:6px 10px; font-size:13px; }
+.top-navbar .dropdown-item:hover{ background:var(--soft-primary); color:var(--primary); }
+.top-navbar .dropdown-item.active,
+.top-navbar .dropdown-item:active{ background:var(--primary); color:#fff; }
+
+/* ---- 2. DESKTOP HORIZONTAL CATEGORY BAR ---------------------------------- */
+.hm-catbar{ border-top:1px solid #f1e6ee; box-shadow:0 3px 8px rgba(31,26,40,.04); }
+.hm-catbar-inner{ gap:2px; padding:7px 0; }
+
+.hm-catbar-all{
+  padding:9px 16px; border-radius:10px; letter-spacing:.2px;
+  background:linear-gradient(135deg,#df1f8f,#c9177c);
+  box-shadow:0 4px 12px rgba(223,31,143,.28);
+  transition:transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.hm-catbar-all:hover{
+  background:linear-gradient(135deg,#c9177c,#a81167);
+  transform:translateY(-1px);
+  box-shadow:0 7px 18px rgba(223,31,143,.34);
+}
+
+.hm-catbar-link{
+  padding:9px 14px; border-radius:9px; border-bottom:0;
+  color:#3a333b !important; font-weight:600;
+  transition:color .2s ease, background .2s ease;
+}
+.hm-catbar-link:hover,
+.hm-catbar-item:hover .hm-catbar-link{
+  color:var(--primary) !important; background:var(--soft-primary); border-bottom:0;
+}
+.hm-catbar-link i{ transition:transform .25s ease; }
+.hm-catbar-item:hover .hm-catbar-link i{ transform:rotate(180deg); }
+
+.hm-catbar-dropdown{
+  border-radius:14px; padding:22px 24px; border:1px solid #f3e8ef;
+  box-shadow:0 18px 50px rgba(31,26,40,.16);
+}
+.hm-catbar-dropdown-inner{ gap:8px 18px; }
+.hm-catbar-col{ padding:2px; }
+.hm-catbar-sub-title{
+  font-size:13.5px; font-weight:700; color:#242024 !important;
+  margin-bottom:4px; padding:6px 10px; border-bottom:0; border-radius:8px;
+  transition:color .2s ease, background .2s ease;
+}
+.hm-catbar-sub-title:hover{ color:var(--primary) !important; background:var(--soft-primary); }
+.hm-catbar-sub-list li a{
+  padding:5px 10px; border-radius:7px; font-size:12.5px; color:#6b6570 !important;
+  transition:color .2s ease, background .2s ease, padding-left .2s ease;
+}
+.hm-catbar-sub-list li a:hover{ color:var(--primary) !important; background:var(--soft-primary); padding-left:14px; }
+
+/* ---- 3. "ALL CATEGORIES" VERTICAL DROPDOWN (hover menu) ------------------ */
+.hover-category-menu .aiz-category-menu,
+.aiz-category-menu{ border-radius:14px !important; overflow:hidden; }
+.hover-category-menu .aiz-category-menu{ box-shadow:0 16px 44px rgba(31,26,40,.16) !important; border:1px solid #f3e8ef; }
+.aiz-category-menu .all-category{ background:linear-gradient(135deg,#df1f8f,#c9177c) !important; }
+.aiz-category-menu .all-category a,
+.aiz-category-menu .all-category .all_categories{ color:#fff !important; }
+.aiz-category-menu .categories > li > a{ margin:1px 6px; border-radius:9px; transition:color .2s ease, background .2s ease; }
+.aiz-category-menu .categories > li > a:hover{ background:var(--soft-primary); color:var(--primary) !important; }
+.aiz-category-menu .categories > li > a:hover .cat-image{ opacity:1; }
+
+/* ---- 4. MOBILE CATEGORY DRAWER ------------------------------------------ */
+.mobile-menu-btn{ color:#2c272e; }
+.mobile-category-drawer{ border-radius:0 18px 18px 0; }
+
+.mobile-menu-header{
+  background:linear-gradient(135deg,#df1f8f,#c9177c);
+  border-bottom:0; padding:18px 20px;
+}
+.mobile-menu-title{ color:#fff; font-size:19px; font-weight:800; letter-spacing:.3px; }
+.mobile-menu-close{ color:#fff; }
+
+.mobile-account-link{
+  margin:12px; padding:14px; border:1px solid #f0e3ed;
+  border-radius:14px; background:#fdf4fa;
+}
+.mobile-account-link:hover{ background:#fbeef6; }
+.mobile-account-icon{ width:44px; height:44px; box-shadow:0 4px 12px rgba(223,31,143,.3); }
+.mobile-account-link span{ font-size:16px; font-weight:700; color:#242024; }
+
+.mobile-categories{ padding:4px 10px 16px; }
+.mobile-category-item{ border-bottom:0; margin-bottom:2px; }
+.mobile-category-header{ padding:11px 12px; border-radius:12px; }
+.mobile-category-header:hover{ background:var(--soft-primary); }
+.mobile-category-main{ gap:12px; }
+.mobile-category-main:hover{ color:var(--primary); }
+.mobile-cat-icon{
+  width:36px; height:36px; padding:7px; border-radius:10px;
+  background:var(--soft-primary); opacity:1; object-fit:contain; flex-shrink:0;
+}
+.mobile-cat-name{ font-size:14.5px; font-weight:600; color:#2c272e; }
+
+/* chevron toggles (replace +/- glyphs, rotate on open) */
+.mobile-category-toggle{ width:28px; height:28px; color:var(--primary); background:var(--soft-primary); }
+.mobile-category-toggle i{ transition:transform .25s ease; }
+.mobile-category-toggle i::before{ content:"\f107" !important; }
+.mobile-category-toggle:hover{ background:var(--primary); color:#fff; }
+.mobile-category-toggle.active{ background:var(--primary); color:#fff; }
+.mobile-category-toggle.active i{ transform:rotate(180deg); }
+.mobile-category-toggle.active i::before{ content:"\f107" !important; }
+
+.mobile-subcategory-list{ background:#faf7f9; border-radius:12px; margin:2px 6px 6px; }
+.mobile-subcategory-list.active{ padding:6px 0; }
+.mobile-subcategory-wrapper{ border-bottom:1px solid #f0e8ee; }
+.mobile-subcategory-header{ padding:10px 14px; background:transparent; border-radius:8px; }
+.mobile-subcategory-header:hover{ background:#fff; }
+.mobile-subcategory-link{ color:#4a434a; font-weight:600; font-size:13.5px; }
+.mobile-subcategory-link:hover{ color:var(--primary); }
+
+.mobile-subcategory-toggle{ width:24px; height:24px; color:var(--primary); background:#fff; }
+.mobile-subcategory-toggle i{ transition:transform .25s ease; }
+.mobile-subcategory-toggle i::before{ content:"\f107" !important; }
+.mobile-subcategory-toggle:hover{ background:var(--primary); color:#fff; }
+.mobile-subcategory-toggle.active{ background:var(--primary); color:#fff; }
+.mobile-subcategory-toggle.active i{ transform:rotate(180deg); }
+.mobile-subcategory-toggle.active i::before{ content:"\f107" !important; }
+
+.mobile-subcat-items{ background:transparent; }
+.mobile-subcat-item{ padding:9px 14px 9px 24px; margin:0 8px; color:#6b6570; font-size:12.5px; border-left:0; border-radius:7px; }
+.mobile-subcat-item:hover{ background:#fff; color:var(--primary); border-left:0; }
+.hm-mobile-viewall{ display:inline-block; margin:6px 16px; color:var(--primary) !important; font-weight:700; }
+
+.mobile-menu-body::-webkit-scrollbar-thumb{ background:var(--primary); border-radius:3px; }
+
+/* Font-independent chevron for the drawer toggles.
+   The Line Awesome glyph never rendered here (empty ::before content),
+   so we hide the <i> and draw a caret with borders instead. */
+.mobile-category-toggle i,
+.mobile-subcategory-toggle i{ display:none !important; }
+.mobile-category-toggle::after,
+.mobile-subcategory-toggle::after{
+  content:""; display:block; width:7px; height:7px;
+  border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);
+  transition:transform .25s ease;
+}
+.mobile-category-toggle.active::after,
+.mobile-subcategory-toggle.active::after{
+  transform:translateY(1px) rotate(-135deg);
+}
