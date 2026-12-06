@@ -1916,18 +1916,18 @@
    minimal text below. Palette: white, blush pink, magenta (primary #DF1F8F). No borders — soft shadows only. */
 .hm-card{ --hm-ink:#1f1a1e; --hm-muted:#9a8f97; --hm-blush:#FFF4F9; --hm-blush-2:#FBE3EF; --hm-magenta:var(--primary);
   position:relative; display:flex; flex-direction:column; height:calc(100% - .75rem); margin:4px 0 8px;
-  background:#fff; border:0; border-radius:20px; overflow:hidden;
+  background:#fff; border:1px solid rgba(31,26,30,.07); border-radius:20px; overflow:hidden;
   box-shadow:0 1px 2px rgba(31,26,30,.04), 0 8px 24px rgba(223,31,143,.06);
-  transition:box-shadow .4s cubic-bezier(.2,.7,.2,1), transform .4s cubic-bezier(.2,.7,.2,1); }
-.hm-card:hover{ box-shadow:0 2px 4px rgba(31,26,30,.04), 0 22px 44px rgba(223,31,143,.16); transform:translateY(-5px); }
-/* theme's .aiz-card-box adds a grey !important border + 5px padding — not for this card */
-.aiz-card-box.hm-card{ border:0 !important; padding:0; }
+  transition:box-shadow .4s cubic-bezier(.2,.7,.2,1), transform .4s cubic-bezier(.2,.7,.2,1), border-color .4s ease; }
+.hm-card:hover{ border-color:rgba(223,31,143,.18); box-shadow:0 2px 4px rgba(31,26,30,.04), 0 22px 44px rgba(223,31,143,.16); transform:translateY(-5px); }
+/* theme's .aiz-card-box adds a grey !important border + 5px padding — keep our hairline, drop the padding */
+.aiz-card-box.hm-card{ border:1px solid rgba(31,26,30,.07) !important; padding:0; }
 
 /* ---- image: the centrepiece ---- */
-.hm-card-media-wrap{ position:relative; }
-.hm-card-media{ position:relative; display:block; aspect-ratio:5/8; overflow:hidden;
-  background:radial-gradient(130% 85% at 50% 38%, #fff 0%, var(--hm-blush) 55%, var(--hm-blush-2) 100%); }
-.hm-card-img{ width:100%; height:100%; object-fit:contain; padding:5%; mix-blend-mode:multiply;
+.hm-card-media-wrap{ position:relative; background-color:#f6f6f8; }
+.hm-card-media{ position:relative; display:block; aspect-ratio:1/1; overflow:hidden;
+  background:radial-gradient(125% 90% at 50% 40%, #ffffff 0%, #f6f6f8 60%, #eceef1 100%); }
+.hm-card-img{ width:100%; height:100%; object-fit:contain; padding:3%; mix-blend-mode:multiply;
   transition:transform .8s cubic-bezier(.2,.7,.2,1), opacity .5s ease; }
 .hm-card:hover .hm-card-img{ transform:scale(1.08); }
 .hm-card-img.lazyloaded{ animation:hm-img-in .5s ease; }
@@ -1936,6 +1936,11 @@
 .hm-card:hover .hm-card-media.has-alt .hm-card-img-main{ opacity:0; }
 .hm-card:hover .hm-card-media.has-alt .hm-card-img-alt{ opacity:1; }
 .hm-card-img-alt.lazyloaded{ animation:none; }
+/* ---- glossy light sweep across the image on hover ---- */
+.hm-card-media::after{ content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+  background:linear-gradient(115deg, transparent 32%, rgba(255,255,255,.55) 48%, transparent 64%);
+  transform:translateX(-130%); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.hm-card:hover .hm-card-media::after{ transform:translateX(130%); }
 
 /* ---- floating badges (top-left) ---- */
 .hm-card .hm-card-badges{ position:absolute; top:12px; left:12px; z-index:4; display:flex; flex-direction:column; gap:6px; align-items:flex-start; pointer-events:none; }
@@ -2107,7 +2112,7 @@ body.hm-cd-lock{ overflow:hidden; }
 
 .hm-cd-item{ display:flex; align-items:center; gap:14px; padding:12px 8px; border-bottom:1px solid #f4eef2; transition:opacity .2s; }
 .hm-cd-item.is-busy{ opacity:.45; pointer-events:none; }
-.hm-cd-thumb{ flex:0 0 68px; width:68px; height:68px; border-radius:12px; overflow:hidden; background:linear-gradient(160deg,#FFF3F8,#FCE4F0); }
+.hm-cd-thumb{ flex:0 0 68px; width:68px; height:68px; border-radius:12px; overflow:hidden; background:#fff; }
 .hm-cd-thumb img{ width:100%; height:100%; object-fit:cover; }
 .hm-cd-info{ flex:1 1 auto; min-width:0; }
 .hm-cd-name{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; font-weight:600; color:#242024 !important; line-height:1.35; }
@@ -2134,7 +2139,7 @@ body.hm-cd-lock{ overflow:hidden; }
 .hm-cd-pairs-title{ font-size:13px; font-weight:700; color:#242024; margin:0 0 10px; padding:0 2px; }
 .hm-cd-pairs-track{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; scrollbar-width:thin; }
 .hm-cd-pair{ flex:0 0 86%; scroll-snap-align:start; display:flex; align-items:center; gap:12px; background:#f7f5f7; border-radius:12px; padding:8px 12px 8px 8px; }
-.hm-cd-pair-thumb{ flex:0 0 70px; width:70px; height:70px; border-radius:10px; overflow:hidden; background:linear-gradient(160deg,#FFF3F8,#FCE4F0); }
+.hm-cd-pair-thumb{ flex:0 0 70px; width:70px; height:70px; border-radius:10px; overflow:hidden; background:#fff; }
 .hm-cd-pair-thumb img{ width:100%; height:100%; object-fit:cover; }
 .hm-cd-pair-info{ flex:1 1 auto; min-width:0; }
 .hm-cd-pair-name{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:13px; font-weight:600; color:#242024 !important; line-height:1.35; }
@@ -2272,18 +2277,32 @@ body.hm-cd-lock{ overflow:hidden; }
 .hm-qv-more:hover{ color:var(--hm-magenta); border-color:var(--hm-magenta); text-decoration:none; gap:9px; }
 
 @media (max-width:767.98px){
-  #addToCart .product-modal{ margin:0; max-width:none; min-height:100%; align-items:flex-end; }
-  #addToCart .product-modal .modal-content{ border-radius:24px 24px 0 0; max-height:94vh; overflow-y:auto; }
-  .hm-qv-grid{ grid-template-columns:minmax(0,1fr); min-height:0; }
-  .hm-qv-gallery{ padding:22px 18px 14px; }
-  .hm-qv-slide{ aspect-ratio:4/3; }
-  .hm-qv-info{ padding:20px 18px 22px; max-height:none; overflow:visible; }
-  .hm-qv-top{ padding-right:0; }
+  /* Bottom-sheet quick view that scrolls reliably.
+     Root cause of the old bug: .hm-qv-grid was a CSS grid inside a height-capped .modal-content,
+     so when space was tight the grid SHRANK the image and hid the title/price instead of letting
+     the sheet scroll. Fix: stack the content as plain blocks (natural height) and let .modal-content
+     be the scroll container — the sheet sizes to its content and scrolls only when it overflows. */
+  #addToCart .product-modal{ display:flex; flex-direction:column; justify-content:flex-end;
+    margin:0; max-width:none; min-height:100%; }
+  #addToCart .product-modal::before, #addToCart .product-modal::after{ content:none !important; display:none !important; }
+  /* .modal-content is a flex column (Bootstrap); it must NOT scroll itself — one scroller only */
+  #addToCart .product-modal .modal-content{ border-radius:24px 24px 0 0; max-height:94vh; overflow:hidden; }
+  /* the single scroll container */
+  #addToCart #addToCart-modal-body{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  /* don't let the inner wrapper create a second (clipping) scroll area */
+  #addToCart .modal-body.hm-qv{ overflow:visible !important; max-height:none !important; height:auto !important; }
+  /* stack naturally — no grid compression */
+  .hm-qv-grid{ display:block; min-height:0; }
+  .hm-qv-gallery{ display:block; padding:20px 18px 12px; }
+  .hm-qv-slide{ aspect-ratio:1/1; max-height:44vh; }
+  .hm-qv-info{ display:block; padding:18px 18px 22px; max-height:none; overflow:visible; }
+  .hm-qv-top{ padding-right:44px; }
   .hm-qv-title{ font-size:18px; padding-right:0; margin-bottom:10px; }
   .hm-qv-now{ font-size:24px; }
-  .hm-qv-desc{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .hm-qv-desc{ display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  /* action bar sticks to the bottom of the sheet while it scrolls */
   .hm-qv-actions{ position:sticky; bottom:0; margin:16px -18px 0; padding:12px 18px calc(12px + env(safe-area-inset-bottom));
-    background:rgba(255,255,255,.96); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 -6px 18px rgba(31,26,30,.06); }
+    background:rgba(255,255,255,.96); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 -6px 18px rgba(31,26,30,.06); z-index:5; }
   .hm-qv-btn{ height:46px; font-size:14px; }
 }
 @media (prefers-reduced-motion:reduce){

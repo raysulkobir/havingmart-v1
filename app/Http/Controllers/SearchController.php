@@ -66,6 +66,14 @@ class SearchController extends Controller
             // }
         }
 
+        // Price-slider bounds: scoped to the products in view (category/brand/search),
+        // computed BEFORE the price filter so the handles always span the real range.
+        $slider_min = (int) floor((clone $products)->min('unit_price') ?? 0);
+        $slider_max = (int) ceil((clone $products)->max('unit_price') ?? 0);
+        if ($slider_max <= $slider_min) {
+            $slider_max = $slider_min + 1;
+        }
+
         if ($min_price != null && $max_price != null) {
             $products->where('unit_price', '>=', $min_price)->where('unit_price', '<=', $max_price);
         }
@@ -134,7 +142,7 @@ class SearchController extends Controller
 
         $products = filter_products($products)->withCardData()->paginate(100)->appends(request()->query());
 
-        return view('frontend.product_listing', compact('products', 'query', 'category_id', 'brand_id', 'sort_by', 'seller_id', 'min_price', 'max_price', 'attributes', 'selected_attribute_values', 'colors', 'selected_color'));
+        return view('frontend.product_listing', compact('products', 'query', 'category_id', 'brand_id', 'sort_by', 'seller_id', 'min_price', 'max_price', 'attributes', 'selected_attribute_values', 'colors', 'selected_color', 'slider_min', 'slider_max'));
     }
 
     public function listing(Request $request)

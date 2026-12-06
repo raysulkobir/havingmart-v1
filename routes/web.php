@@ -253,6 +253,7 @@ Route::controller(CartController::class)->group(function () {
     Route::post('/cart/updateQuantity', 'updateQuantity')->name('cart.updateQuantity');
     Route::get('/cart/drawer', 'drawer')->name('cart.drawer');
     Route::post('/cart/clear', 'clearCart')->name('cart.clear');
+    Route::post('/cart/express-refresh', 'expressRefresh')->name('cart.expressRefresh');
 });
 
 //Paypal START

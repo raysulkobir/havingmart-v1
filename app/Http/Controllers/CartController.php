@@ -510,4 +510,27 @@ class CartController extends Controller
             'nav_cart_view' => view('frontend.partials.cart')->render(),
         );
     }
+
+    // Re-render the express checkout product section + subtotal from the current cart
+    public function expressRefresh(Request $request)
+    {
+        $carts = $this->ownCartQuery($request)->get();
+
+        $subtotal = 0;
+        foreach ($carts as $cartItem) {
+            $product = Product::find($cartItem['product_id']);
+            if ($product) {
+                $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
+            }
+        }
+
+        return array(
+            'status' => 1,
+            'cart_count' => count($carts),
+            'subtotal' => $subtotal,
+            'subtotal_formatted' => format_price($subtotal),
+            'items_view' => view('frontend.partials.express_checkout_items', compact('carts'))->render(),
+            'nav_cart_view' => view('frontend.partials.cart')->render(),
+        );
+    }
 }
