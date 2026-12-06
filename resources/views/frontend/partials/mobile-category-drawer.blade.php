@@ -1,13 +1,10 @@
 {{-- Mobile Category Menu Drawer - Optimized: uses pre-cached categories --}}
 @php
-    // Single cached query for all categories with translations
-    $allCategories = Cache::remember('all_nav_categories', 3600, function () {
-        return \App\Models\Category::where('status', 1)
-            ->with(['category_translations'])
-            ->orderBy('order_level', 'desc')
-            ->get();
-    });
-    $level0 = $allCategories->where('level', 0)->take(15);
+    // Shared, per-request category tree (same data as the header bar, grouped by parent once)
+    $navTree    = nav_category_tree();
+    $level0     = $navTree['level0']->take(15);
+    $childrenOf = $navTree['children'];
+    $hmMaxSubs  = 24; // longer lists end with a "View all" link
 @endphp
 
 <!-- Mobile Category Menu Overlay -->
@@ -48,7 +45,7 @@
         <div class="mobile-categories">
         @foreach ($level0 as $category)
             @php
-                $childCategories = $allCategories->where('parent_id', $category->id);
+                $childCategories = $childrenOf($category->id);
                 $hasChildren = $childCategories->count() > 0;
             @endphp
                 
@@ -76,9 +73,9 @@
                     
                     @if($hasChildren)
                         <div class="mobile-subcategory-list" id="subcategory-{{ $category->id }}" style="display: none;">
-                            @foreach($childCategories as $subCategory)
+                            @foreach($childCategories->take($hmMaxSubs) as $subCategory)
                                 @php
-                                    $subChildCategories = $allCategories->where('parent_id', $subCategory->id);
+                                    $subChildCategories = $childrenOf($subCategory->id);
                                     $hasSubChildren = $subChildCategories->count() > 0;
                                 @endphp
                                 
@@ -108,6 +105,11 @@
                                     @endif
                                 </div>
                             @endforeach
+                            @if($childCategories->count() > $hmMaxSubs)
+                                <a href="{{ route('products.category', $category->slug) }}" class="mobile-subcategory-link hm-mobile-viewall">
+                                    {{ translate('View all') }} ({{ $childCategories->count() }}) &rarr;
+                                </a>
+                            @endif
                         </div>
                     @endif
                 </div>

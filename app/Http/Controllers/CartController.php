@@ -50,6 +50,63 @@ class CartController extends Controller
         return view('auction.frontend.addToCartAuction', compact('product'));
     }
 
+    /**
+     * Cart rows owned by the current shopper (logged-in user or guest session).
+     * Never matches anything when a guest has no session cart yet.
+     */
+    private function ownCartQuery(Request $request)
+    {
+        if (auth()->user() != null) {
+            return Cart::where('user_id', Auth::user()->id);
+        }
+        $temp_user_id = $request->session()->get('temp_user_id');
+        return $temp_user_id
+            ? Cart::where('temp_user_id', $temp_user_id)
+            : Cart::whereRaw('0 = 1');
+    }
+
+    /** Slide-in cart drawer: items, "Pairs Well With" suggestions, total + checkout. */
+    public function drawer(Request $request)
+    {
+        $carts = $this->ownCartQuery($request)->with('product.stocks')->get()
+            ->filter(fn ($c) => $c->product != null)->values();
+
+        $cartProductIds = $carts->pluck('product_id')->all();
+        $categoryIds    = $carts->pluck('product.category_id')->filter()->unique()->all();
+
+        $suggestQuery = filter_products(Product::query())
+            ->whereNotIn('id', $cartProductIds)
+            ->whereHas('stocks', fn ($q) => $q->where('qty', '>', 0));
+        if ($categoryIds) {
+            $suggestQuery->whereIn('category_id', $categoryIds);
+        }
+        $suggestions = $suggestQuery->orderByDesc('num_of_sale')->limit(8)->get();
+
+        return view('frontend.partials.hm_cart_drawer', compact('carts', 'suggestions'));
+    }
+
+    /** Empty the current shopper's cart (drawer trash icon). */
+    public function clearCart(Request $request)
+    {
+        $this->ownCartQuery($request)->delete();
+        return array(
+            'status' => 1,
+            'cart_count' => 0,
+            'drawer_view' => $this->drawer($request)->render(),
+            'nav_cart_view' => view('frontend.partials.cart')->render(),
+        );
+    }
+
+    private function outOfStockResponse($carts)
+    {
+        return array(
+            'status' => 0,
+            'cart_count' => count($carts),
+            'modal_view' => view('frontend.partials.outOfStockCart')->render(),
+            'nav_cart_view' => view('frontend.partials.cart')->render(),
+        );
+    }
+
     public function addToCart(Request $request)
     {
         
@@ -57,15 +114,13 @@ class CartController extends Controller
         $carts = array();
         $data = array();
 
+        // Never trust the client quantity: whole number, at least 1
+        $request->merge(['quantity' => max(1, (int) $request->input('quantity', 1))]);
+
         if(auth()->user() != null) {
             $user_id = Auth::user()->id;
             $data['user_id'] = $user_id;
-
-            if ($request->boolean('buy_now')) {
-                Cart::where('user_id', $user_id)->delete();
-            }
-
-            $carts = Cart::where('user_id', $user_id)->get();
+            $cartQuery = Cart::where('user_id', $user_id);
         } else {
             if($request->session()->get('temp_user_id')) {
                 $temp_user_id = $request->session()->get('temp_user_id');
@@ -74,13 +129,23 @@ class CartController extends Controller
                 $request->session()->put('temp_user_id', $temp_user_id);
             }
             $data['temp_user_id'] = $temp_user_id;
-
-            if ($request->boolean('buy_now')) {
-                Cart::where('temp_user_id', $temp_user_id)->delete();
-            }
-
-            $carts = Cart::where('temp_user_id', $temp_user_id)->get();
+            $cartQuery = Cart::where('temp_user_id', $temp_user_id);
         }
+
+        $carts = (clone $cartQuery)->get();
+
+        // Out-of-stock guard: runs before anything touches the cart
+        if (!$product || ($product->auction_product == 0 && $product->digital != 1 && (int) $product->stocks->sum('qty') <= 0)) {
+            return $this->outOfStockResponse($carts);
+        }
+
+        // Buy Now replaces the cart — but only once the item is known to be purchasable
+        $clearCartForBuyNow = function () use ($request, $cartQuery, &$carts) {
+            if ($request->boolean('buy_now')) {
+                (clone $cartQuery)->delete();
+                $carts = collect();
+            }
+        };
 
         $data['product_id'] = $product->id;
         $data['owner_id'] = $product->user_id;
@@ -117,6 +182,9 @@ class CartController extends Controller
             $data['variation'] = $str;
 
             $product_stock = $product->stocks->where('variant', $str)->first();
+            if (!$product_stock) {
+                return $this->outOfStockResponse($carts);
+            }
             $price = $product_stock->price;
 
             if($product->wholesale_product){
@@ -128,14 +196,12 @@ class CartController extends Controller
 
             $quantity = $product_stock->qty;
 
+            // quantity is always >= 1 here, so a variant with 0 stock is rejected too
             if($quantity < $request['quantity']){
-                return array(
-                    'status' => 0,
-                    'cart_count' => count($carts),
-                    'modal_view' => view('frontend.partials.outOfStockCart')->render(),
-                    'nav_cart_view' => view('frontend.partials.cart')->render(),
-                );
+                return $this->outOfStockResponse($carts);
             }
+
+            $clearCartForBuyNow();
 
             //discount calculation
             $discount_applicable = false;
@@ -235,13 +301,7 @@ class CartController extends Controller
                 Cart::create($data);
             }
 
-            if(auth()->user() != null) {
-                $user_id = Auth::user()->id;
-                $carts = Cart::where('user_id', $user_id)->get();
-            } else {
-                $temp_user_id = $request->session()->get('temp_user_id');
-                $carts = Cart::where('temp_user_id', $temp_user_id)->get();
-            }
+            $carts = $this->ownCartQuery($request)->get();
 			
             return array(
                 'status' => 1,
@@ -252,6 +312,7 @@ class CartController extends Controller
             );
         }
         else{
+            $clearCartForBuyNow();
             $price = $product->bids->max('amount');
 
             foreach ($product->taxes as $product_tax) {
@@ -274,13 +335,7 @@ class CartController extends Controller
             if(count($carts) == 0){
                 Cart::create($data);
             }
-            if(auth()->user() != null) {
-                $user_id = Auth::user()->id;
-                $carts = Cart::where('user_id', $user_id)->get();
-            } else {
-                $temp_user_id = $request->session()->get('temp_user_id');
-                $carts = Cart::where('temp_user_id', $temp_user_id)->get();
-            }
+            $carts = $this->ownCartQuery($request)->get();
             return array(
                 'status' => 1,
                 'cart_count' => count($carts),
@@ -315,21 +370,16 @@ class CartController extends Controller
     //removes from Cart
     public function removeFromCart(Request $request)
     {
-        $cartItem = Cart::find($request->id);
+        // Only the shopper's own cart rows can be removed
+        $cartItem = $this->ownCartQuery($request)->where('id', $request->id)->first();
         $gtm = null;
 
         if ($cartItem) {
             $gtm = $this->gtmRemoveFromCartData($cartItem);
-            Cart::destroy($request->id);
+            $cartItem->delete();
         }
         
-        if(auth()->user() != null) {
-            $user_id = Auth::user()->id;
-            $carts = Cart::where('user_id', $user_id)->get();
-        } else {
-            $temp_user_id = $request->session()->get('temp_user_id');
-            $carts = Cart::where('temp_user_id', $temp_user_id)->get();
-        }
+        $carts = $this->ownCartQuery($request)->get();
 
         // Calculate total for drawer
         $total = 0;
@@ -375,11 +425,19 @@ class CartController extends Controller
     //updated the quantity for a cart item
     public function updateQuantity(Request $request)
     {
-        $cartItem = Cart::findOrFail($request->id);
+        // Only the shopper's own cart rows can be updated
+        $cartItem = $this->ownCartQuery($request)->where('id', $request->id)->firstOrFail();
+        $request->merge(['quantity' => (int) $request->quantity]);
 
         if($cartItem['id'] == $request->id){
             $product = Product::find($cartItem['product_id']);
-            $product_stock = $product->stocks->where('variant', $cartItem['variation'])->first();
+            $product_stock = $product ? $product->stocks->where('variant', $cartItem['variation'])->first() : null;
+            if (!$product_stock) {
+                return array(
+                    'status' => 0,
+                    'message' => translate('Stock not available'),
+                );
+            }
             $quantity = $product_stock->qty;
             $price = $product_stock->price;
 			
@@ -431,13 +489,7 @@ class CartController extends Controller
             $cartItem->save();
         }
 
-        if(auth()->user() != null) {
-            $user_id = Auth::user()->id;
-            $carts = Cart::where('user_id', $user_id)->get();
-        } else {
-            $temp_user_id = $request->session()->get('temp_user_id');
-            $carts = Cart::where('temp_user_id', $temp_user_id)->get();
-        }
+        $carts = $this->ownCartQuery($request)->get();
 
         // Calculate totals for drawer
         $total = 0;
@@ -455,6 +507,29 @@ class CartController extends Controller
             'item_total' => single_price($item_total),
             'cart_item_id' => $cartItem['id'],
             'cart_view' => view('frontend.partials.cart_details', compact('carts'))->render(),
+            'nav_cart_view' => view('frontend.partials.cart')->render(),
+        );
+    }
+
+    // Re-render the express checkout product section + subtotal from the current cart
+    public function expressRefresh(Request $request)
+    {
+        $carts = $this->ownCartQuery($request)->get();
+
+        $subtotal = 0;
+        foreach ($carts as $cartItem) {
+            $product = Product::find($cartItem['product_id']);
+            if ($product) {
+                $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
+            }
+        }
+
+        return array(
+            'status' => 1,
+            'cart_count' => count($carts),
+            'subtotal' => $subtotal,
+            'subtotal_formatted' => format_price($subtotal),
+            'items_view' => view('frontend.partials.express_checkout_items', compact('carts'))->render(),
             'nav_cart_view' => view('frontend.partials.cart')->render(),
         );
     }

@@ -2,288 +2,152 @@
 
 @section('content')
 <style>
-    .minimal-checkout-container {
-        max-width: 900px;
-        width: 100%;
-        margin: 10px auto 30px auto;
-        background: #ffffff;
-        border: 2px solid var(--primary);
-        border-radius: 24px;
-        padding: 32px 24px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
-        position: relative;
-    }
-    .minimal-input-group {
-        display: flex;
-        align-items: stretch;
-        border: 1.5px solid var(--soft-primary);
-        border-radius: 20px;
-        overflow: hidden;
-        background: #fff;
-        margin-bottom: 16px;
-        transition: all 0.2s;
-    }
-    .minimal-input-group:focus-within {
-        box-shadow: 0 0 0 3px var(--soft-primary);
-        border-color: var(--primary);
-    }
-    .minimal-input-icon {
-        background-color: var(--soft-primary);
-        color: var(--primary);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 52px;
-        border-right: 1.5px solid var(--soft-primary);
-        flex-shrink: 0;
-    }
-    .minimal-input-icon i {
-        font-size: 22px;
-    }
-    .minimal-input-field {
-        border: none !important;
-        outline: none !important;
-        flex-grow: 1;
-        padding: 14px 16px;
-        font-size: 15px;
-        color: #333;
-        background: transparent;
-    }
-    .minimal-input-field::placeholder {
-        color: #9ca3af;
-    }
-    /* Product row style */
-    .minimal-product-item {
-        display: flex;
-        align-items: center;
-        padding: 16px 0;
-        border-bottom: 1.5px solid var(--soft-primary);
-        width: 100%;
-        overflow: hidden;
-    }
-    .minimal-product-item:last-child {
-        border-bottom: none;
-    }
-    .minimal-product-img-wrapper {
-        position: relative;
-        flex-shrink: 0;
-        margin-right: 16px;
-    }
-    .minimal-product-badge {
-        position: absolute;
-        top: -6px;
-        right: -6px;
-        background-color: #6b7280;
-        color: #fff;
-        font-size: 11px;
-        font-weight: 700;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-    }
-    .minimal-product-title {
-        color: var(--primary);
-        font-weight: 600;
-        font-size: 14px;
-        line-height: 1.4;
-        margin-bottom: 0;
-        white-space: normal;
-        word-break: break-word;
-    }
-    .minimal-product-price-wrapper {
-        display: flex;
-        align-items: center;
-        margin-left: auto;
-        padding-left: 12px;
-        flex-shrink: 0;
-    }
-    .minimal-product-price {
-        font-weight: 700;
-        color: #1f2937;
-        font-size: 15px;
-        margin-right: 12px;
-    }
-    .minimal-product-remove {
-        color: #9ca3af;
-        cursor: pointer;
-        transition: color 0.2s;
-        background: none;
-        border: none;
-        padding: 4px;
-        font-size: 16px;
-    }
-    .minimal-product-remove:hover {
-        color: #ef4444;
-    }
-    /* Delivery selection style */
-    .minimal-section-title {
-        font-size: 15px;
-        font-weight: 700;
-        color: var(--primary);
-        margin: 24px 0 12px 0;
-    }
-    .minimal-delivery-box {
-        border: 1.5px solid var(--soft-primary);
-        border-radius: 16px;
-        overflow: hidden;
-        margin-bottom: 16px;
-    }
-    .minimal-delivery-option {
-        display: flex;
-        align-items: center;
-        padding: 16px;
-        cursor: pointer;
-        background: #fff;
-        transition: background-color 0.2s;
-    }
-    .minimal-delivery-option:not(:last-child) {
-        border-bottom: 1.5px solid var(--soft-primary);
-    }
-    .minimal-delivery-option:hover {
-        background-color: var(--soft-primary);
-    }
-    .minimal-delivery-option input[type="radio"] {
-        display: none;
-    }
-    .minimal-delivery-radio-custom {
-        width: 22px;
-        height: 22px;
-        border: 2px solid #d1d5db;
-        border-radius: 50%;
-        margin-right: 12px;
-        position: relative;
-        flex-shrink: 0;
-        transition: all 0.2s;
-    }
-    .minimal-delivery-option input[type="radio"]:checked + .minimal-delivery-radio-custom {
-        border-color: var(--primary);
-    }
-    .minimal-delivery-option input[type="radio"]:checked + .minimal-delivery-radio-custom::after {
-        content: '';
-        position: absolute;
-        width: 12px;
-        height: 12px;
-        background-color: var(--primary);
-        border-radius: 50%;
-        top: 3px;
-        left: 3px;
-    }
-    .minimal-delivery-text {
-        font-size: 14px;
-        font-weight: 600;
-        color: #374151;
-    }
-    .minimal-delivery-price {
-        margin-left: auto;
-        font-weight: 700;
-        color: #111827;
-        font-size: 14px;
-    }
-    /* Summary box style */
-    .minimal-summary-box {
-        background-color: var(--soft-primary);
-        border: 1.5px solid var(--soft-primary);
-        border-radius: 16px;
-        padding: 20px;
-        margin-bottom: 20px;
-    }
-    .minimal-summary-row {
-        display: flex;
-        justify-content: space-between;
-        font-size: 15px;
-        color: #4b5563;
-        margin-bottom: 10px;
-    }
-    .minimal-summary-row.total-row {
-        font-size: 18px;
-        font-weight: 700;
-        color: var(--primary);
-        margin-bottom: 0;
-        margin-top: 10px;
-        padding-top: 10px;
-        border-top: 1.5px solid var(--primary);
-    }
-    /* Timer box style */
-    .minimal-timer-box {
-        border: 1.5px solid #fee2e2;
-        background-color: #fef2f2;
-        border-radius: 20px;
-        padding: 16px;
-        text-align: center;
-        margin-bottom: 20px;
-    }
-    .minimal-timer-text {
-        color: #dc2626;
-        font-size: 14px;
-        font-weight: 600;
-        margin-bottom: 6px;
-    }
-    .minimal-timer-clock {
-        color: #991b1b;
-        font-size: 28px;
-        font-weight: 800;
-    }
-    .btn-checkout-submit {
-        background: var(--primary);
-        color: #fff !important;
-        border: none;
-        transition: all 0.3s;
-    }
-    .btn-checkout-submit:hover {
-        background: var(--hov-primary);
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-    }
-    
-    @media (max-width: 768px) {
-        .minimal-checkout-container {
-            padding: 20px 16px;
-            border-radius: 16px;
-            margin: 10px auto 20px auto;
-        }
-        .minimal-input-field {
-            padding: 12px 10px;
-            font-size: 14px;
-        }
-        .minimal-input-icon {
-            width: 44px;
-        }
-        .minimal-input-icon i {
-            font-size: 18px;
-        }
-        .minimal-product-item {
-            padding: 12px 0;
-        }
-        .minimal-product-title {
-            font-size: 13px;
-        }
-        .minimal-product-price {
-            font-size: 14px;
-            margin-right: 8px;
-        }
+    .hm-co{ --co-ink:#241f24; --co-muted:#8b8389; --co-line:rgba(31,26,30,.08); --co-soft:#f6f5f7;
+        --co-primary:var(--primary,#df1f8f); }
+    .hm-co-wrap{ padding:34px 0 60px; background:#faf9fa; }
+    .hm-co-grid{ display:grid; grid-template-columns:1fr 380px; gap:24px; align-items:start; }
+    .hm-co-aside{ position:sticky; top:88px; }
+
+    .hm-co-card{ background:#fff; border:1px solid var(--co-line); border-radius:18px;
+        box-shadow:0 1px 2px rgba(31,26,30,.04),0 12px 32px rgba(31,26,30,.05); padding:22px; margin-bottom:20px; }
+    .hm-co-aside .hm-co-card:last-child{ margin-bottom:0; }
+    .hm-co-step{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%;
+        background:linear-gradient(135deg,#f04aa9,var(--co-primary)); color:#fff; font-size:13px; font-weight:700; margin-right:10px; flex-shrink:0; }
+    .hm-co-title{ display:flex; align-items:center; font-size:15.5px; font-weight:700; color:var(--co-ink); margin:0 0 16px; }
+
+    /* inputs */
+    .minimal-input-group{ display:flex; align-items:stretch; border:1.5px solid var(--co-line); border-radius:14px;
+        overflow:hidden; background:#fff; margin-bottom:14px; transition:.2s; }
+    .minimal-input-group:focus-within{ box-shadow:0 0 0 4px rgba(223,31,143,.12); border-color:var(--co-primary); }
+    .minimal-input-icon{ background:var(--co-soft); color:var(--co-primary); display:flex; align-items:center;
+        justify-content:center; width:50px; flex-shrink:0; }
+    .minimal-input-icon i{ font-size:20px; }
+    .minimal-input-field{ border:none!important; outline:none!important; flex-grow:1; padding:14px 16px; font-size:15px;
+        color:var(--co-ink); background:transparent; }
+    .minimal-input-field::placeholder{ color:#a79fa4; }
+
+    /* product rows */
+    .minimal-product-item{ display:flex; align-items:center; padding:14px 0; border-bottom:1px solid var(--co-line); width:100%; overflow:hidden; }
+    .minimal-product-item:first-child{ padding-top:0; }
+    .minimal-product-item:last-child{ border-bottom:none; padding-bottom:0; }
+    .minimal-product-img-wrapper{ position:relative; flex-shrink:0; margin-right:14px; }
+    .minimal-product-img-wrapper img{ width:58px; height:58px; border-radius:12px; object-fit:contain; padding:4px;
+        background:#f4f5f6; border:1px solid var(--co-line); mix-blend-mode:multiply; }
+    .minimal-product-badge{ position:absolute; top:-7px; right:-7px; background:linear-gradient(135deg,#f04aa9,var(--co-primary));
+        color:#fff; font-size:11px; font-weight:700; min-width:22px; height:22px; padding:0 5px; border-radius:999px;
+        display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(223,31,143,.35); }
+    .minimal-product-title{ color:var(--co-ink); font-weight:600; font-size:14px; line-height:1.4; margin-bottom:0; word-break:break-word; }
+    .minimal-product-price-wrapper{ display:flex; align-items:center; margin-left:auto; padding-left:12px; flex-shrink:0; }
+    .minimal-product-price{ font-weight:700; color:var(--co-ink); font-size:15px; margin-right:10px; white-space:nowrap; }
+    .minimal-product-remove{ color:var(--co-muted); cursor:pointer; transition:.2s; background:none; border:none; padding:6px;
+        font-size:15px; border-radius:50%; line-height:1; }
+    .minimal-product-remove:hover{ color:var(--co-primary); background:rgba(223,31,143,.1); }
+
+    /* inline quantity stepper (keeps .aiz-plus-minus hooks) */
+    .express-qty-wrap{ display:flex; align-items:center; }
+    .hm-qty.aiz-plus-minus{ display:inline-flex; align-items:center; gap:2px; background:var(--co-soft);
+        border:1px solid var(--co-line); border-radius:999px; padding:3px; }
+    .hm-qty button{ width:28px; height:28px; min-width:28px; padding:0; border:0; border-radius:50%!important; background:#fff;
+        color:var(--co-ink); display:inline-flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(31,26,30,.14); cursor:pointer; }
+    .hm-qty button[disabled]{ opacity:.4; cursor:not-allowed; box-shadow:none; }
+    .hm-qty .input-number{ width:38px; height:28px; border:0; background:transparent; text-align:center; font-weight:700;
+        font-size:14px; color:var(--co-ink); -moz-appearance:textfield; }
+    .hm-qty .input-number::-webkit-outer-spin-button,.hm-qty .input-number::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+    .express-qty-static{ font-size:13px; font-weight:700; color:var(--co-muted); }
+
+    /* selectable options (delivery) */
+    .minimal-delivery-box{ display:grid; gap:10px; margin-bottom:4px; }
+    .minimal-delivery-option{ display:flex; align-items:center; padding:14px 16px; cursor:pointer; background:#fff;
+        border:1.5px solid var(--co-line); border-radius:14px; transition:.2s; }
+    .minimal-delivery-option:hover{ border-color:rgba(223,31,143,.35); }
+    .minimal-delivery-option input[type="radio"]{ display:none; }
+    .minimal-delivery-radio-custom{ width:22px; height:22px; border:2px solid #d8d2d6; border-radius:50%; margin-right:12px;
+        position:relative; flex-shrink:0; transition:.2s; }
+    .minimal-delivery-option input[type="radio"]:checked + .minimal-delivery-radio-custom{ border-color:var(--co-primary); }
+    .minimal-delivery-option input[type="radio"]:checked + .minimal-delivery-radio-custom::after{ content:''; position:absolute;
+        width:12px; height:12px; background:var(--co-primary); border-radius:50%; top:3px; left:3px; }
+    .minimal-delivery-option:has(input:checked){ border-color:var(--co-primary); background:rgba(223,31,143,.04); box-shadow:0 0 0 3px rgba(223,31,143,.08); }
+    .minimal-delivery-text{ font-size:14px; font-weight:600; color:var(--co-ink); }
+    .minimal-delivery-price{ margin-left:auto; font-weight:700; color:var(--co-ink); font-size:14px; }
+
+    /* payment */
+    .minimal-payment-box{ display:flex; flex-wrap:wrap; gap:10px; }
+    .minimal-payment-option-label{ margin-bottom:0; flex:1 1 140px; cursor:pointer; }
+    .minimal-payment-option-label .payment-inner{ display:flex; align-items:center; justify-content:center; padding:14px 12px;
+        border:1.5px solid var(--co-line); border-radius:14px; background:#fff; transition:.2s; }
+    .minimal-payment-option-label .payment-inner img{ max-height:20px; margin-right:8px; }
+    .minimal-payment-option-label .payment-inner span{ font-size:13px; font-weight:700; color:var(--co-ink); }
+
+    /* summary */
+    .minimal-summary-box{ margin-bottom:4px; }
+    .minimal-summary-row{ display:flex; justify-content:space-between; align-items:center; font-size:14.5px; color:var(--co-muted); margin-bottom:12px; }
+    .minimal-summary-row span:last-child{ color:var(--co-ink); font-weight:600; }
+    .minimal-summary-row.total-row{ font-size:16px; font-weight:700; color:var(--co-ink); margin:14px 0 0; padding-top:16px;
+        border-top:1px dashed var(--co-line); }
+    .minimal-summary-row.total-row span:last-child{ font-size:22px; font-weight:800; color:var(--co-primary); }
+
+    /* timer */
+    .minimal-timer-box{ border:1px solid #fcdce8; background:linear-gradient(135deg,#fff5fa,#ffeaf4); border-radius:14px;
+        padding:14px; text-align:center; margin:18px 0; }
+    .minimal-timer-text{ color:var(--co-primary); font-size:13px; font-weight:600; margin-bottom:4px; }
+    .minimal-timer-clock{ color:#b01270; font-size:26px; font-weight:800; letter-spacing:1px; }
+
+    /* submit */
+    .btn-checkout-submit{ display:flex!important; align-items:center; justify-content:center; gap:8px; width:100%;
+        background:linear-gradient(135deg,#f04aa9 0%,var(--co-primary) 55%,#c0137a 100%); color:#fff!important; border:none;
+        border-radius:14px; font-weight:700; box-shadow:0 10px 24px rgba(223,31,143,.32); transition:.3s; }
+    .btn-checkout-submit:hover{ transform:translateY(-2px); box-shadow:0 14px 30px rgba(223,31,143,.42); }
+    .hm-co-trust{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:14px; font-size:12px; color:var(--co-muted); }
+    .hm-co-trust i{ color:#1f9254; font-size:15px; }
+    .hm-co-addnew{ display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:700; color:var(--co-primary); text-decoration:none; }
+
+    @media (max-width:991.98px){ .hm-co-grid{ grid-template-columns:1fr; } .hm-co-aside{ position:static; } }
+    @media (max-width:768px){
+        .hm-co-card{ padding:18px 16px; border-radius:16px; }
+        .minimal-input-field{ padding:12px 12px; font-size:14px; }
+        .minimal-input-icon{ width:44px; }
+        .minimal-input-icon i{ font-size:18px; }
+        .minimal-product-title{ font-size:13px; }
     }
 </style>
 
-<section class="py-4 gry-bg">
+<section class="hm-co hm-co-wrap">
     <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-7 col-md-9 col-sm-12">
-                <div class="minimal-checkout-container">
+        <form class="form-default" data-toggle="validator" action="{{ route('checkout.express') }}" role="form" method="POST" id="express-checkout-form">
+            @csrf
+            @foreach ($carts as $cartItem)
+                <input type="hidden" name="cart_ids[]" value="{{ $cartItem['id'] }}">
+            @endforeach
+            <input type="hidden" name="shipping_method" value="home_delivery">
 
+            @php
+                $subtotal = 0;
+                foreach ($carts as $ci) {
+                    $p = \App\Models\Product::find($ci['product_id']);
+                    if ($p) {
+                        $subtotal += cart_product_price($ci, $p, false, false) * $ci['quantity'];
+                    }
+                }
+            @endphp
 
-                    <form class="form-default" data-toggle="validator" action="{{ route('checkout.express') }}" role="form" method="POST" id="express-checkout-form">
-                        @csrf
-                        @foreach ($carts as $cartItem)
-                            <input type="hidden" name="cart_ids[]" value="{{ $cartItem['id'] }}">
+            @if ($errors->any())
+                <div class="alert alert-danger mb-3" style="border-radius:14px;">
+                    <ul class="mb-0 pl-3">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
                         @endforeach
+                    </ul>
+                </div>
+            @endif
 
-                        <!-- Address/Shipping Info -->
+            <div class="hm-co-grid">
+                <!-- ===== main column ===== -->
+                <div class="hm-co-main">
+
+                    <!-- Address/Shipping Info -->
+                    <div class="hm-co-card">
+                        <h3 class="hm-co-title"><span class="hm-co-step">1</span>ডেলিভারি তথ্য</h3>
                         @if(Auth::check() && count(Auth::user()->addresses) > 0)
-                            <div class="minimal-section-title">ডেলিভারি ঠিকানা নির্বাচন করুন</div>
                             <div class="minimal-delivery-box">
                                 @foreach (Auth::user()->addresses as $key => $address)
                                     <label class="minimal-delivery-option mb-0">
@@ -295,9 +159,9 @@
                                     </label>
                                 @endforeach
                             </div>
-                            <div class="mb-3 text-right">
-                                <a href="javascript:void(0)" onclick="add_new_address()" class="text-primary small fw-700">
-                                    <i class="las la-plus mr-1"></i>নতুন ঠিকানা যোগ করুন
+                            <div class="mt-3 text-right">
+                                <a href="javascript:void(0)" onclick="add_new_address()" class="hm-co-addnew">
+                                    <i class="las la-plus"></i>নতুন ঠিকানা যোগ করুন
                                 </a>
                             </div>
                         @else
@@ -305,64 +169,36 @@
                                 <div class="minimal-input-icon">
                                     <i class="las la-user"></i>
                                 </div>
-                                <input type="text" name="guest_name" class="minimal-input-field" placeholder="আপনার নাম" value="{{ Auth::check() ? Auth::user()->name : '' }}" required>
+                                <input type="text" name="guest_name" class="minimal-input-field" placeholder="আপনার নাম" value="{{ old('guest_name', Auth::check() ? Auth::user()->name : '') }}" required>
                             </div>
 
                             <div class="minimal-input-group">
                                 <div class="minimal-input-icon">
                                     <i class="las la-phone"></i>
                                 </div>
-                                <input type="text" name="guest_phone" class="minimal-input-field" placeholder="ফোন নাম্বার" value="{{ Auth::check() ? Auth::user()->phone : '' }}" required>
+                                <input type="text" name="guest_phone" class="minimal-input-field" placeholder="ফোন নাম্বার" value="{{ old('guest_phone', Auth::check() ? Auth::user()->phone : '') }}" required>
                             </div>
 
-                            <div class="minimal-input-group">
+                            <div class="minimal-input-group mb-0">
                                 <div class="minimal-input-icon">
                                     <i class="las la-map-marker-alt"></i>
                                 </div>
-                                <textarea name="guest_address" class="minimal-input-field" rows="2" placeholder="বাড়ি/ফ্ল্যাট নম্বর, রোড, এলাকা, উপজেলা, জেলা" required></textarea>
+                                <textarea name="guest_address" class="minimal-input-field" rows="2" placeholder="বাড়ি/ফ্ল্যাট নম্বর, রোড, এলাকা, উপজেলা, জেলা" required>{{ old('guest_address') }}</textarea>
                             </div>
                         @endif
+                    </div>
 
-                        <hr style="border-top: 1.5px solid var(--soft-primary); margin: 20px 0;">
-
-                        <!-- Product List -->
-                        <div class="mb-3">
-                            @php
-                                $subtotal = 0;
-                            @endphp
-                            @foreach ($carts as $key => $cartItem)
-                                @php
-                                    $product = \App\Models\Product::find($cartItem['product_id']);
-                                    if($product) {
-                                        $cart_product_price = cart_product_price($cartItem, $product, false, false);
-                                        $subtotal += $cart_product_price * $cartItem['quantity'];
-                                    }
-                                @endphp
-                                @if($product)
-                                    <div class="minimal-product-item">
-                                        <div class="minimal-product-img-wrapper">
-                                            <img src="{{ uploaded_asset($product->thumbnail_img) }}" class="size-50px rounded border img-fit" alt="{{ $product->getTranslation('name') }}">
-                                            <span class="minimal-product-badge">{{ $cartItem['quantity'] }}</span>
-                                        </div>
-                                        <div class="flex-grow-1 pr-2" style="min-width: 0; overflow: hidden;">
-                                            <div class="minimal-product-title">{{ $product->getTranslation('name') }}</div>
-                                            @if($cartItem['variation'] != null)
-                                                <small class="text-muted d-block" style="font-size: 11px;">{{ $cartItem['variation'] }}</small>
-                                            @endif
-                                        </div>
-                                        <div class="minimal-product-price-wrapper">
-                                            <span class="minimal-product-price">{{ format_price($cart_product_price * $cartItem['quantity']) }}</span>
-                                            <button type="button" class="minimal-product-remove" onclick="removeExpressItem({{ $cartItem['id'] }})" title="বাদ দিন">
-                                                <i class="las la-times"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                @endif
-                            @endforeach
+                    <!-- Product List -->
+                    <div class="hm-co-card">
+                        <h3 class="hm-co-title"><span class="hm-co-step">2</span>আপনার অর্ডার</h3>
+                        <div id="express-items">
+                            @include('frontend.partials.express_checkout_items', ['carts' => $carts])
                         </div>
+                    </div>
 
-                        <!-- Delivery area selection -->
-                        <div class="minimal-section-title">ডেলিভারি চার্জ সিলেক্ট করুন..</div>
+                    <!-- Delivery area selection -->
+                    <div class="hm-co-card">
+                        <h3 class="hm-co-title"><span class="hm-co-step">3</span>ডেলিভারি চার্জ</h3>
                         <div class="minimal-delivery-box">
                             <label class="minimal-delivery-option mb-0">
                                 <input type="radio" name="shipping_charge" value="inside_dhaka" checked required>
@@ -377,8 +213,57 @@
                                 <span class="minimal-delivery-price">৳১২০</span>
                             </label>
                         </div>
+                    </div>
 
-                        <!-- Pricing Details Summary Box -->
+                    <!-- Payment Information -->
+                    <div class="hm-co-card">
+                        <h3 class="hm-co-title"><span class="hm-co-step">4</span>অর্থপ্রদানের পদ্ধতি</h3>
+                        <div class="minimal-payment-box">
+                            <!-- Cash on Delivery -->
+                            <label class="minimal-payment-option-label mb-0 cursor-pointer">
+                                <input type="radio" name="payment_option" value="cash_on_delivery" checked required style="display:none;">
+                                <div class="payment-inner" style="border-color: var(--primary); background: var(--soft-primary);">
+                                    <img src="{{ static_asset('assets/img/cards/cod.png') }}">
+                                    <span>ক্যাশ অন ডেলিভারি</span>
+                                </div>
+                            </label>
+
+                            @if (get_setting('sslcommerz_payment') == 1)
+                                <label class="minimal-payment-option-label mb-0 cursor-pointer">
+                                    <input type="radio" name="payment_option" value="sslcommerz" style="display:none;">
+                                    <div class="payment-inner" style="border-color: #e2e8f0; background: #fff;">
+                                        <img src="{{ static_asset('assets/img/cards/sslcommerz.png') }}">
+                                        <span>SSLCommerz</span>
+                                    </div>
+                                </label>
+                            @endif
+
+                            @if (get_setting('bkash') == 1)
+                                <label class="minimal-payment-option-label mb-0 cursor-pointer">
+                                    <input type="radio" name="payment_option" value="bkash" style="display:none;">
+                                    <div class="payment-inner" style="border-color: #e2e8f0; background: #fff;">
+                                        <img src="{{ static_asset('assets/img/cards/bkash.png') }}">
+                                        <span>bKash</span>
+                                    </div>
+                                </label>
+                            @endif
+                        </div>
+
+                        <!-- Comments Section -->
+                        <div class="minimal-input-group mb-0 mt-3">
+                            <div class="minimal-input-icon">
+                                <i class="las la-edit"></i>
+                            </div>
+                            <input type="text" name="additional_info" class="minimal-input-field" placeholder="কোনো মন্তব্য থাকলে লিখুন...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== sticky order summary ===== -->
+                <div class="hm-co-aside">
+                    <div class="hm-co-card">
+                        <h3 class="hm-co-title">অর্ডার সারসংক্ষেপ</h3>
+
                         <div class="minimal-summary-box">
                             <div class="minimal-summary-row">
                                 <span>সাব টোটাল</span>
@@ -395,50 +280,6 @@
                             </div>
                         </div>
 
-                        <!-- Hidden Shipping Method -->
-                        <input type="hidden" name="shipping_method" value="home_delivery">
-
-                        <!-- Payment Information -->
-                        <div class="minimal-section-title">অর্থপ্রদানের পদ্ধতি</div>
-                        <div class="minimal-payment-box d-flex flex-wrap rounded-lg p-2 bg-white mb-4" style="border: 1.5px solid var(--soft-primary); gap: 8px;">
-                            <!-- Cash on Delivery -->
-                            <label class="minimal-payment-option-label mb-0 flex-grow-1 cursor-pointer">
-                                <input type="radio" name="payment_option" value="cash_on_delivery" checked required style="display:none;">
-                                <div class="payment-inner p-3 border rounded text-center d-flex align-items-center justify-content-center" style="border-color: var(--primary); background: var(--soft-primary); transition: all 0.2s;">
-                                    <img src="{{ static_asset('assets/img/cards/cod.png') }}" class="mr-2" style="max-height: 20px;">
-                                    <span class="fw-700 text-dark" style="font-size: 13px;">ক্যাশ অন ডেলিভারি</span>
-                                </div>
-                            </label>
-                            
-                            @if (get_setting('sslcommerz_payment') == 1)
-                                <label class="minimal-payment-option-label mb-0 flex-grow-1 cursor-pointer">
-                                    <input type="radio" name="payment_option" value="sslcommerz" style="display:none;">
-                                    <div class="payment-inner p-3 border rounded text-center d-flex align-items-center justify-content-center" style="border-color: #e2e8f0; background: #fff; transition: all 0.2s;">
-                                        <img src="{{ static_asset('assets/img/cards/sslcommerz.png') }}" class="mr-2" style="max-height: 20px;">
-                                        <span class="fw-700 text-dark" style="font-size: 13px;">SSLCommerz</span>
-                                    </div>
-                                </label>
-                            @endif
-                            
-                            @if (get_setting('bkash') == 1)
-                                <label class="minimal-payment-option-label mb-0 flex-grow-1 cursor-pointer">
-                                    <input type="radio" name="payment_option" value="bkash" style="display:none;">
-                                    <div class="payment-inner p-3 border rounded text-center d-flex align-items-center justify-content-center" style="border-color: #e2e8f0; background: #fff; transition: all 0.2s;">
-                                        <img src="{{ static_asset('assets/img/cards/bkash.png') }}" class="mr-2" style="max-height: 20px;">
-                                        <span class="fw-700 text-dark" style="font-size: 13px;">bKash</span>
-                                    </div>
-                                </label>
-                            @endif
-                        </div>
-
-                        <!-- Comments Section -->
-                        <div class="minimal-input-group">
-                            <div class="minimal-input-icon">
-                                <i class="las la-edit"></i>
-                            </div>
-                            <input type="text" name="additional_info" class="minimal-input-field" placeholder="কোনো মন্তব্য থাকলে লিখুন...">
-                        </div>
-
                         <!-- Timer Countdown -->
                         <div class="minimal-timer-box">
                             <div class="minimal-timer-text">⌛ আর অল্প সময়! অফার শেষ হবে কিছুক্ষণের মধ্যেই</div>
@@ -446,13 +287,17 @@
                         </div>
 
                         <!-- Submit Button -->
-                        <button type="submit" class="btn btn-checkout-submit btn-block btn-lg fw-700 py-3 rounded-lg">
-                            <i class="las la-lock mr-2"></i>অর্ডার করুন (<span id="btn-grand-total">{{ format_price($subtotal + 80 + get_setting('tax', 0)) }}</span>)
+                        <button type="submit" class="btn btn-checkout-submit btn-lg fw-700 py-3">
+                            <i class="las la-lock"></i>অর্ডার করুন (<span id="btn-grand-total">{{ format_price($subtotal + 80 + get_setting('tax', 0)) }}</span>)
                         </button>
-                    </form>
+
+                        <div class="hm-co-trust">
+                            <i class="las la-shield-alt"></i>নিরাপদ চেকআউট — আপনার তথ্য সুরক্ষিত
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
+        </form>
     </div>
 </section>
 
@@ -462,15 +307,16 @@ function add_new_address() {
 }
 
 function removeExpressItem(id) {
-    if(confirm("আপনি কি এই পণ্যটি বাদ দিতে চান?")) {
-        $.post('{{ route('cart.removeFromCart') }}', {
-            _token  : AIZ.data.csrf,
-            id      : id
-        }, function(data){
-            AIZ.plugins.notify('success', "{{ translate('Item has been removed from cart') }}");
-            location.reload();
-        });
-    }
+    if(!confirm("আপনি কি এই পণ্যটি বাদ দিতে চান?")) return;
+    $.post('{{ route('cart.removeFromCart') }}', {
+        _token  : AIZ.data.csrf,
+        id      : id
+    }, function(data){
+        AIZ.plugins.notify('success', "{{ translate('Item has been removed from cart') }}");
+        var hid = document.querySelector('input[name="cart_ids[]"][value="' + id + '"]');
+        if (hid) hid.remove();
+        refreshExpressCart();
+    });
 }
 
 // Shipping charge calculation on radio change
@@ -508,10 +354,55 @@ document.querySelectorAll('input[name="payment_option"]').forEach(function(radio
     });
 });
 
-// Format price function
+// Format price function (matches server number_format with ৳ symbol, no decimals)
 function formatPrice(amount) {
-    return '৳' + amount.toFixed(2);
+    return '৳' + Math.round(amount).toLocaleString('en-US');
 }
+
+// Re-render the product section + summary from the server (same approach as the cart page)
+function refreshExpressCart() {
+    $.post('{{ route('cart.expressRefresh') }}', {
+        _token: AIZ.data.csrf
+    }, function(data) {
+        if (typeof updateNavCart === 'function' && data && data.nav_cart_view !== undefined) {
+            updateNavCart(data.nav_cart_view, data.cart_count);
+        }
+        if (!data || data.cart_count == 0) {
+            window.location.href = '{{ route('home') }}';
+            return;
+        }
+        var itemsBox = document.getElementById('express-items');
+        if (itemsBox) itemsBox.innerHTML = data.items_view;
+        var subEl = document.getElementById('summary-subtotal');
+        if (subEl) subEl.textContent = data.subtotal_formatted;
+        updateGrandTotal();
+        if (window.AIZ && AIZ.extra && AIZ.extra.plusMinus) AIZ.extra.plusMinus();
+    });
+}
+
+// Persist a quantity change, then re-render from the server
+function updateExpressQty(id, el) {
+    var min = parseInt(el.getAttribute('min')) || 1;
+    var max = parseInt(el.getAttribute('max')) || 999999;
+    var newQty = parseInt(el.value);
+    if (isNaN(newQty) || newQty < min) newQty = min;
+    if (newQty > max) newQty = max;
+    el.value = newQty;
+
+    $.post('{{ route('cart.updateQuantity') }}', {
+        _token: AIZ.data.csrf,
+        id: id,
+        quantity: newQty
+    }, function(data) {
+        if (data && data.status == 0) {
+            AIZ.plugins.notify('warning', data.message);
+        }
+        refreshExpressCart();
+    });
+}
+
+// initialise quantity steppers on load
+if (window.AIZ && AIZ.extra && AIZ.extra.plusMinus) AIZ.extra.plusMinus();
 
 // Update grand total
 function updateGrandTotal() {

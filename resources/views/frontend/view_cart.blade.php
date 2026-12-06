@@ -2,187 +2,234 @@
 
 @section('content')
 
-    <section class="pt-5 mb-4">
+    <style>
+        .hm-cart{ --hmc-ink:#241f24; --hmc-muted:#8b8389; --hmc-line:rgba(31,26,30,.08);
+            --hmc-soft:#f6f5f7; --hmc-primary:var(--primary,#df1f8f); color:var(--hmc-ink); }
+        .hm-cart-wrap{ padding:36px 0 0; background:#faf9fa; }
+        .hm-cart-body{ padding:28px 0 56px; background:#faf9fa; }
+
+        /* ---- progress steps ---- */
+        .hm-steps{ display:flex; align-items:flex-start; max-width:760px; margin:0 auto 34px; }
+        .hm-step{ flex:1 1 0; position:relative; text-align:center; }
+        .hm-step::before{ content:""; position:absolute; top:22px; left:-50%; width:100%; height:2px; background:var(--hmc-line); z-index:1; }
+        .hm-step:first-child::before{ display:none; }
+        .hm-step.is-done::before{ background:linear-gradient(90deg,#f04aa9,var(--hmc-primary)); }
+        .hm-step-dot{ position:relative; z-index:2; width:46px; height:46px; margin:0 auto 10px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center; background:#fff; border:2px solid var(--hmc-line);
+            color:var(--hmc-muted); font-size:19px; transition:.3s; }
+        .hm-step.is-active .hm-step-dot{ background:linear-gradient(135deg,#f04aa9,var(--hmc-primary)); border-color:transparent;
+            color:#fff; box-shadow:0 10px 20px rgba(223,31,143,.3); }
+        .hm-step-label{ font-size:12.5px; font-weight:600; color:var(--hmc-muted); }
+        .hm-step.is-active .hm-step-label{ color:var(--hmc-ink); }
+
+        /* ---- layout ---- */
+        .hm-cart-grid{ display:grid; grid-template-columns:1fr 360px; gap:24px; align-items:start; }
+        .hm-cart-card{ background:#fff; border:1px solid var(--hmc-line); border-radius:18px;
+            box-shadow:0 1px 2px rgba(31,26,30,.04),0 12px 32px rgba(31,26,30,.05); overflow:hidden; }
+        .hm-cart-head{ display:flex; align-items:baseline; justify-content:space-between; padding:20px 22px; border-bottom:1px solid var(--hmc-line); }
+        .hm-cart-head h2{ font-size:18px; font-weight:700; margin:0; }
+        .hm-cart-head .hm-count{ font-size:13px; color:var(--hmc-muted); font-weight:600; }
+
+        /* ---- item row ---- */
+        .hm-citem{ display:grid; grid-template-columns:84px 1fr auto; gap:6px 16px; align-items:center; padding:18px 22px;
+            border-bottom:1px solid var(--hmc-line);
+            grid-template-areas:"img info remove" "img qty total"; }
+        .hm-citem:last-child{ border-bottom:0; }
+        .hm-citem-img{ grid-area:img; display:block; width:84px; height:84px; border-radius:14px; overflow:hidden;
+            background:#f4f5f6; border:1px solid var(--hmc-line); }
+        .hm-citem-img img{ width:100%; height:100%; object-fit:contain; padding:6px; mix-blend-mode:multiply; }
+        .hm-citem-info{ grid-area:info; min-width:0; }
+        .hm-citem-name{ font-size:14.5px; font-weight:600; line-height:1.4; color:var(--hmc-ink); text-decoration:none;
+            display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+        a.hm-citem-name:hover{ color:var(--hmc-primary); }
+        .hm-citem-unit{ font-size:12.5px; color:var(--hmc-muted); margin-top:5px; }
+        .hm-citem-unit strong{ color:var(--hmc-ink); font-weight:700; }
+        .hm-citem-unit .hm-tax{ margin-left:10px; }
+        .hm-citem-remove{ grid-area:remove; justify-self:end; }
+        .hm-citem-qty{ grid-area:qty; }
+        .hm-citem-total{ grid-area:total; justify-self:end; font-size:16px; font-weight:800; color:var(--hmc-primary); white-space:nowrap; }
+
+        /* stepper (keeps .aiz-plus-minus hooks) */
+        .hm-qty.aiz-plus-minus{ display:inline-flex; align-items:center; gap:2px; background:var(--hmc-soft);
+            border:1px solid var(--hmc-line); border-radius:999px; padding:3px; }
+        .hm-qty button{ width:30px; height:30px; min-width:30px; padding:0; border:0; border-radius:50%!important; background:#fff;
+            color:var(--hmc-ink); display:inline-flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(31,26,30,.14); cursor:pointer; }
+        .hm-qty button[disabled]{ opacity:.4; cursor:not-allowed; box-shadow:none; }
+        .hm-qty .input-number{ width:42px; height:30px; border:0; background:transparent; text-align:center; font-weight:700;
+            font-size:15px; color:var(--hmc-ink); -moz-appearance:textfield; }
+        .hm-qty .input-number::-webkit-outer-spin-button,.hm-qty .input-number::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+        .hm-citem-qty .hm-qty-one{ display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:34px;
+            padding:0 12px; border-radius:999px; background:var(--hmc-soft); font-weight:700; }
+        .hm-remove-btn{ width:36px; height:36px; border-radius:50%; border:0; background:transparent; color:var(--hmc-muted);
+            display:inline-flex; align-items:center; justify-content:center; font-size:17px; cursor:pointer; transition:.2s; }
+        .hm-remove-btn:hover{ background:rgba(223,31,143,.1); color:var(--hmc-primary); }
+
+        /* ---- summary ---- */
+        .hm-sum{ position:sticky; top:90px; padding:22px; }
+        .hm-sum h3{ font-size:16px; font-weight:700; margin:0 0 18px; }
+        .hm-sum-row{ display:flex; justify-content:space-between; align-items:center; font-size:14px; margin-bottom:13px; color:var(--hmc-muted); }
+        .hm-sum-row span:last-child{ color:var(--hmc-ink); font-weight:600; }
+        .hm-sum-free{ color:#1f9254!important; font-weight:700!important; }
+        .hm-sum-total{ display:flex; justify-content:space-between; align-items:baseline; padding-top:16px; margin-top:4px; border-top:1px dashed var(--hmc-line); }
+        .hm-sum-total-label{ font-size:15px; font-weight:700; color:var(--hmc-ink); }
+        .hm-sum-total-val{ font-size:23px; font-weight:800; color:var(--hmc-primary); }
+        .hm-checkout-btn{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-top:20px; height:52px;
+            border:0; border-radius:14px; color:#fff; font-weight:700; font-size:15px; cursor:pointer; text-decoration:none;
+            background:linear-gradient(135deg,#f04aa9 0%,var(--hmc-primary) 55%,#c0137a 100%); box-shadow:0 10px 24px rgba(223,31,143,.32); transition:.3s; }
+        .hm-checkout-btn:hover{ transform:translateY(-2px); box-shadow:0 14px 30px rgba(223,31,143,.42); color:#fff; }
+        .hm-return{ display:inline-flex; align-items:center; gap:6px; margin-top:15px; font-size:13.5px; font-weight:600; color:var(--hmc-muted); text-decoration:none; }
+        .hm-return:hover{ color:var(--hmc-primary); }
+        .hm-trust{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:18px; padding-top:16px;
+            border-top:1px solid var(--hmc-line); font-size:12px; color:var(--hmc-muted); }
+        .hm-trust i{ color:#1f9254; font-size:15px; }
+
+        /* ---- empty ---- */
+        .hm-empty{ text-align:center; padding:64px 24px; }
+        .hm-empty-ic{ width:96px; height:96px; border-radius:50%; margin:0 auto 22px; display:flex; align-items:center; justify-content:center;
+            background:var(--hmc-soft); color:var(--hmc-primary); font-size:44px; }
+        .hm-empty h3{ font-size:21px; font-weight:700; margin:0 0 8px; }
+        .hm-empty p{ color:var(--hmc-muted); margin:0 0 24px; }
+
+        @media (max-width:991.98px){ .hm-cart-grid{ grid-template-columns:1fr; } .hm-sum{ position:static; } }
+        @media (max-width:575.98px){
+            .hm-step-label{ display:none; }
+            .hm-step-dot{ width:40px; height:40px; font-size:16px; }
+            .hm-step::before{ top:19px; }
+            .hm-citem{ grid-template-columns:64px 1fr auto; padding:16px; gap:4px 12px; }
+            .hm-citem-img{ width:64px; height:64px; }
+        }
+    </style>
+
+    <div class="hm-cart hm-cart-wrap">
         <div class="container">
-            <div class="row">
-                <div class="col-xl-8 mx-auto">
-                    <div class="row aiz-steps arrow-divider">
-                        <div class="col active">
-                            <div class="text-center text-primary">
-                                <i class="la-3x mb-2 las la-shopping-cart"></i>
-                                <h3 class="fs-14 fw-600 d-none d-lg-block">{{ translate('1. My Cart') }}</h3>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="text-center">
-                                <i class="la-3x mb-2 opacity-50 las la-map"></i>
-                                <h3 class="fs-14 fw-600 d-none d-lg-block opacity-50">{{ translate('2. Shipping info') }}
-                                </h3>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="text-center">
-                                <i class="la-3x mb-2 opacity-50 las la-truck"></i>
-                                <h3 class="fs-14 fw-600 d-none d-lg-block opacity-50">{{ translate('3. Delivery info') }}
-                                </h3>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="text-center">
-                                <i class="la-3x mb-2 opacity-50 las la-credit-card"></i>
-                                <h3 class="fs-14 fw-600 d-none d-lg-block opacity-50">{{ translate('4. Payment') }}</h3>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="text-center">
-                                <i class="la-3x mb-2 opacity-50 las la-check-circle"></i>
-                                <h3 class="fs-14 fw-600 d-none d-lg-block opacity-50">{{ translate('5. Confirmation') }}
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
+            <div class="hm-steps">
+                <div class="hm-step is-active">
+                    <div class="hm-step-dot"><i class="las la-shopping-cart"></i></div>
+                    <div class="hm-step-label">{{ translate('My Cart') }}</div>
+                </div>
+                <div class="hm-step">
+                    <div class="hm-step-dot"><i class="las la-map"></i></div>
+                    <div class="hm-step-label">{{ translate('Shipping info') }}</div>
+                </div>
+                <div class="hm-step">
+                    <div class="hm-step-dot"><i class="las la-truck"></i></div>
+                    <div class="hm-step-label">{{ translate('Delivery info') }}</div>
+                </div>
+                <div class="hm-step">
+                    <div class="hm-step-dot"><i class="las la-credit-card"></i></div>
+                    <div class="hm-step-label">{{ translate('Payment') }}</div>
+                </div>
+                <div class="hm-step">
+                    <div class="hm-step-dot"><i class="las la-check-circle"></i></div>
+                    <div class="hm-step-label">{{ translate('Confirmation') }}</div>
                 </div>
             </div>
         </div>
-    </section>
+    </div>
 
-    <section class="mb-4" id="cart-summary">
+    <section class="hm-cart hm-cart-body" id="cart-summary">
         <div class="container">
             @if ($carts && count($carts) > 0)
-                <div class="row">
-                    <div class="col-xxl-8 col-xl-10 mx-auto">
-                        <div class="shadow-sm bg-white p-3 p-lg-4 rounded text-left">
-                            <div class="mb-4">
-                                <div class="row gutters-5 d-none d-lg-flex border-bottom mb-3 pb-3">
-                                    <div class="col-md-5 fw-600">{{ translate('Product') }}</div>
-                                    <div class="col fw-600">{{ translate('Price') }}</div>
-                                    <div class="col fw-600">{{ translate('Tax') }}</div>
-                                    <div class="col fw-600">{{ translate('Quantity') }}</div>
-                                    <div class="col fw-600">{{ translate('Total') }}</div>
-                                    <div class="col-auto fw-600">{{ translate('Remove') }}</div>
+                @php
+                    $total = 0;
+                @endphp
+                <div class="hm-cart-grid">
+                    <div class="hm-cart-card">
+                        <div class="hm-cart-head">
+                            <h2>{{ translate('Shopping Cart') }}</h2>
+                            <span class="hm-count">{{ count($carts) }} {{ count($carts) > 1 ? translate('items') : translate('item') }}</span>
+                        </div>
+                        @foreach ($carts as $key => $cartItem)
+                            @php
+                                $product = \App\Models\Product::find($cartItem['product_id']);
+                                $product_stock = $product->stocks->where('variant', $cartItem['variation'])->first();
+                                $total = $total + cart_product_price($cartItem, $product, false) * $cartItem['quantity'];
+                                $product_name_with_choice = $product->getTranslation('name');
+                                if ($cartItem['variation'] != null) {
+                                    $product_name_with_choice = $product->getTranslation('name') . ' - ' . $cartItem['variation'];
+                                }
+                            @endphp
+                            <div class="hm-citem">
+                                <a href="{{ route('product', $product->slug) }}" class="hm-citem-img">
+                                    <img src="{{ uploaded_asset($product->thumbnail_img) }}"
+                                        alt="{{ $product->getTranslation('name') }}">
+                                </a>
+                                <div class="hm-citem-info">
+                                    <a href="{{ route('product', $product->slug) }}" class="hm-citem-name">{{ $product_name_with_choice }}</a>
+                                    <div class="hm-citem-unit">
+                                        {{ translate('Price') }}: <strong>{{ cart_product_price($cartItem, $product, true, false) }}</strong>
+                                        <span class="hm-tax">{{ translate('Tax') }}: {{ cart_product_tax($cartItem, $product) }}</span>
+                                    </div>
                                 </div>
-                                <ul class="list-group list-group-flush">
-                                    @php
-                                        $total = 0;
-                                    @endphp
-                                    @foreach ($carts as $key => $cartItem)
-                                        @php
-                                            $product = \App\Models\Product::find($cartItem['product_id']);
-                                            $product_stock = $product->stocks->where('variant', $cartItem['variation'])->first();
-                                            // $total = $total + ($cartItem['price'] + $cartItem['tax']) * $cartItem['quantity'];
-                                            $total = $total + cart_product_price($cartItem, $product, false) * $cartItem['quantity'];
-                                            $product_name_with_choice = $product->getTranslation('name');
-                                            if ($cartItem['variation'] != null) {
-                                                $product_name_with_choice = $product->getTranslation('name') . ' - ' . $cartItem['variation'];
-                                            }
-                                        @endphp
-                                        <li class="list-group-item px-0 px-lg-3">
-                                            <div class="row gutters-5">
-                                                <div class="col-lg-5 d-flex">
-                                                    <span class="mr-2 ml-0">
-                                                        <img src="{{ uploaded_asset($product->thumbnail_img) }}"
-                                                            class="img-fit size-60px rounded"
-                                                            alt="{{ $product->getTranslation('name') }}">
-                                                    </span>
-                                                    <span class="fs-14 opacity-60">{{ $product_name_with_choice }}</span>
-                                                </div>
-
-                                                <div class="col-lg col-4 order-1 order-lg-0 my-3 my-lg-0">
-                                                    <span
-                                                        class="opacity-60 fs-12 d-block d-lg-none">{{ translate('Price') }}</span>
-                                                    <span
-                                                        class="fw-600 fs-16">{{ cart_product_price($cartItem, $product, true, false) }}</span>
-                                                </div>
-                                                <div class="col-lg col-4 order-2 order-lg-0 my-3 my-lg-0">
-                                                    <span
-                                                        class="opacity-60 fs-12 d-block d-lg-none">{{ translate('Tax') }}</span>
-                                                    <span
-                                                        class="fw-600 fs-16">{{ cart_product_tax($cartItem, $product) }}</span>
-                                                </div>
-
-                                                <div class="col-lg col-6 order-4 order-lg-0">
-                                                    @if ($cartItem['digital'] != 1 && $product->auction_product == 0)
-                                                        <div
-                                                            class="row no-gutters align-items-center aiz-plus-minus mr-2 ml-0">
-                                                            <button
-                                                                class="btn col-auto btn-icon btn-sm btn-circle btn-light"
-                                                                type="button" data-type="minus"
-                                                                data-field="quantity[{{ $cartItem['id'] }}]">
-                                                                <i class="las la-minus"></i>
-                                                            </button>
-                                                            <input type="number" name="quantity[{{ $cartItem['id'] }}]"
-                                                                class="col border-0 text-center flex-grow-1 fs-16 input-number"
-                                                                placeholder="1" value="{{ $cartItem['quantity'] }}"
-                                                                min="{{ $product->min_qty }}"
-                                                                max="{{ $product_stock->qty }}"
-                                                                onchange="updateQuantity({{ $cartItem['id'] }}, this)">
-                                                            <button
-                                                                class="btn col-auto btn-icon btn-sm btn-circle btn-light"
-                                                                type="button" data-type="plus"
-                                                                data-field="quantity[{{ $cartItem['id'] }}]">
-                                                                <i class="las la-plus"></i>
-                                                            </button>
-                                                        </div>
-                                                    @elseif($product->auction_product == 1)
-                                                        <span class="fw-600 fs-16">1</span>
-                                                    @endif
-                                                </div>
-                                                <div class="col-lg col-4 order-3 order-lg-0 my-3 my-lg-0">
-                                                    <span
-                                                        class="opacity-60 fs-12 d-block d-lg-none">{{ translate('Total') }}</span>
-                                                    <span
-                                                        class="fw-600 fs-16 text-primary">{{ single_price(cart_product_price($cartItem, $product, false) * $cartItem['quantity']) }}</span>
-                                                </div>
-                                                <div class="col-lg-auto col-6 order-5 order-lg-0 text-right">
-                                                    <a href="javascript:void(0)"
-                                                        onclick="removeFromCartView(event, {{ $cartItem['id'] }})"
-                                                        class="btn btn-icon btn-sm btn-soft-primary btn-circle">
-                                                        <i class="las la-trash"></i>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </div>
-
-                            <div class="px-3 py-2 mb-4 border-top d-flex justify-content-between">
-                                <span class="opacity-60 fs-15">{{ translate('Subtotal') }}</span>
-                                <span class="fw-600 fs-17">{{ single_price($total) }}</span>
-                            </div>
-                            <div class="row align-items-center">
-                                <div class="col-md-6 text-center text-md-left order-1 order-md-0">
-                                    <a href="{{ route('home') }}" class="btn btn-link">
-                                        <i class="las la-arrow-left"></i>
-                                        {{ translate('Return to shop') }}
-                                    </a>
+                                <div class="hm-citem-remove">
+                                    <button type="button" onclick="removeFromCartView(event, {{ $cartItem['id'] }})"
+                                        class="hm-remove-btn" title="{{ translate('Remove') }}">
+                                        <i class="las la-trash"></i>
+                                    </button>
                                 </div>
-                                <div class="col-md-6 text-center text-md-right">
-                                    @if (Auth::check())
-                                        <a href="{{ route('checkout.express.show') }}" class="btn btn-primary fw-600">
-                                            <i class="las la-bolt mr-2"></i>
-                                            {{ translate('Checkout') }}
-                                        </a>
-                                    @else
-                                        <a href="{{ route('checkout.express.show') }}" class="btn btn-primary fw-600">
-                                            <i class="las la-bolt mr-2"></i>
-                                            {{ translate('Checkout') }}
-                                        </a>
+                                <div class="hm-citem-qty">
+                                    @if ($cartItem['digital'] != 1 && $product->auction_product == 0)
+                                        <div class="aiz-plus-minus hm-qty">
+                                            <button type="button" data-type="minus"
+                                                data-field="quantity[{{ $cartItem['id'] }}]">
+                                                <i class="las la-minus"></i>
+                                            </button>
+                                            <input type="number" name="quantity[{{ $cartItem['id'] }}]"
+                                                class="input-number" placeholder="1" value="{{ $cartItem['quantity'] }}"
+                                                min="{{ $product->min_qty }}" max="{{ $product_stock->qty }}"
+                                                onchange="updateQuantity({{ $cartItem['id'] }}, this)">
+                                            <button type="button" data-type="plus"
+                                                data-field="quantity[{{ $cartItem['id'] }}]">
+                                                <i class="las la-plus"></i>
+                                            </button>
+                                        </div>
+                                    @elseif($product->auction_product == 1)
+                                        <span class="hm-qty-one">1</span>
                                     @endif
                                 </div>
+                                <div class="hm-citem-total">{{ single_price(cart_product_price($cartItem, $product, false) * $cartItem['quantity']) }}</div>
                             </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hm-cart-card hm-sum">
+                        <h3>{{ translate('Order Summary') }}</h3>
+                        <div class="hm-sum-row">
+                            <span>{{ translate('Subtotal') }}</span>
+                            <span>{{ single_price($total) }}</span>
+                        </div>
+                        <div class="hm-sum-row">
+                            <span>{{ translate('Shipping') }}</span>
+                            <span class="hm-sum-free">{{ translate('Calculated at checkout') }}</span>
+                        </div>
+                        <div class="hm-sum-total">
+                            <span class="hm-sum-total-label">{{ translate('Total') }}</span>
+                            <span class="hm-sum-total-val">{{ single_price($total) }}</span>
+                        </div>
+                        <a href="{{ route('checkout.express.show') }}" class="hm-checkout-btn">
+                            <i class="las la-bolt"></i>
+                            {{ translate('Proceed to Checkout') }}
+                        </a>
+                        <a href="{{ route('home') }}" class="hm-return">
+                            <i class="las la-arrow-left"></i>
+                            {{ translate('Return to shop') }}
+                        </a>
+                        <div class="hm-trust">
+                            <i class="las la-shield-alt"></i>
+                            {{ translate('Secure checkout — your data is protected') }}
                         </div>
                     </div>
                 </div>
             @else
-                <div class="row">
-                    <div class="col-xl-8 mx-auto">
-                        <div class="shadow-sm bg-white p-4 rounded">
-                            <div class="text-center p-3">
-                                <i class="las la-frown la-3x opacity-60 mb-3"></i>
-                                <h3 class="h4 fw-700">{{ translate('Your Cart is empty') }}</h3>
-                            </div>
-                        </div>
+                <div class="hm-cart-card">
+                    <div class="hm-empty">
+                        <div class="hm-empty-ic"><i class="las la-shopping-bag"></i></div>
+                        <h3>{{ translate('Your Cart is empty') }}</h3>
+                        <p>{{ translate('Looks like you haven’t added anything yet.') }}</p>
+                        <a href="{{ route('home') }}" class="hm-checkout-btn" style="max-width:260px;margin-left:auto;margin-right:auto;">
+                            <i class="las la-store"></i>
+                            {{ translate('Continue Shopping') }}
+                        </a>
                     </div>
                 </div>
             @endif
